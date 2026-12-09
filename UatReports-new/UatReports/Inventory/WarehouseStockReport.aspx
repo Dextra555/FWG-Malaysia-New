@@ -184,7 +184,7 @@
             doc.Add(Spacer(6f));
 
             // ── Report title ──────────────────────────────────────────────
-            P(doc, "WAREHOUSE-WISE STOCK REPORT", fTitle, Element.ALIGN_CENTER, 6f);
+            P(doc, "WAREHOUSE STOCK REPORT", fTitle, Element.ALIGN_CENTER, 6f);
 
             // ── Filter summary — 2 rows × 2 cols ─────────────────────────
             // Row 1: Warehouse | Category

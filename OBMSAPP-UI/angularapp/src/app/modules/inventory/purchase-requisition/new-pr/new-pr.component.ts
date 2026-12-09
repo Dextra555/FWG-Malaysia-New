@@ -433,7 +433,7 @@ export class NewPRComponent implements OnInit {
     const raw = this.frm.getRawValue();
     const payload = {
       ID: raw.ID, PRNumber: raw.PRNumber,
-      PRDate: raw.PRDate, RequiredByDate: raw.RequiredByDate,
+      PRDate: this.toLocalDate(raw.PRDate), RequiredByDate: this.toLocalDate(raw.RequiredByDate),
       Remarks: raw.Remarks, LastUpdatedBy: this.currentUser,
       Details: this.lines.map(l => ({
         ID: l.ID || 0, ItemID: l.ItemID,
@@ -525,7 +525,7 @@ export class NewPRComponent implements OnInit {
         const raw = this.frm.getRawValue();
         const payload = {
           ID: 0, PRNumber: raw.PRNumber,
-          PRDate: raw.PRDate, RequiredByDate: raw.RequiredByDate,
+          PRDate: this.toLocalDate(raw.PRDate), RequiredByDate: this.toLocalDate(raw.RequiredByDate),
           Remarks: raw.Remarks, LastUpdatedBy: this.currentUser,
           Details: this.lines.map(l => ({
             ID: 0, ItemID: l.ItemID,
@@ -759,6 +759,16 @@ export class NewPRComponent implements OnInit {
   }
 
   hideSpinner(): void { this.showLoadingSpinner = false; }
+
+  /** Convert a Date to 'YYYY-MM-DD' using LOCAL timezone (avoids UTC midnight offset shifting the date back). */
+  private toLocalDate(d: Date | string | null | undefined): string {
+    if (!d) return '';
+    const dt = d instanceof Date ? d : new Date(d);
+    const y  = dt.getFullYear();
+    const m  = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + dd;
+  }
 
   // â”€â”€ Searchable dropdown helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   onItemOpen(opened: boolean) { if (opened) { this.itemSearch = ''; this.filteredItems = [...this.items]; } }

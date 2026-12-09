@@ -18,6 +18,7 @@ export class ProfitAndLossWithoutContraComponent implements OnInit {
   currentUrl: string = 'Accounting/ProfitAndLossWithoutContraReport.aspx?';
   frm!: FormGroup;
   currentUser: string = '';
+  userRole: string = '';
   errorMessage: string = '';
   warningMessage: string = '';
   showLoadingSpinner: boolean = false;
@@ -52,6 +53,10 @@ export class ProfitAndLossWithoutContraComponent implements OnInit {
     });
 
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     if (this.currentUser == null || this.currentUser == undefined) {
       this._dataService.getUsername().subscribe((username) => {
         this.currentUser = username;
@@ -70,7 +75,7 @@ export class ProfitAndLossWithoutContraComponent implements OnInit {
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
 
-          if (this.userAccessModel.readAccess !== true && this.currentUser !== 'superadmin') {
+          if (this.userAccessModel.readAccess !== true && this.userRole !== 'superadmin') {
             this.warningMessage = `Dear <B>${this.currentUser}</B>, <br>
               You do not have permissions to view this page. <br>
               If you feel you should have access to this page, Please contact administrator. <br>

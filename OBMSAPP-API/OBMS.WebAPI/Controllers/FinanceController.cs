@@ -1966,17 +1966,21 @@ namespace OBMS.WebAPI.Controllers
                 await _oBMSDbContext.SaveChangesAsync();
                 var savedReceiptId = receipt.ID;
 
+                // Delete all existing ReceiptDetails for this receipt before re-inserting.
+                // This prevents duplicate rows when a receipt is updated with different
+                // invoice allocations (old rows remain + new rows get added → duplicates).
+                var oldDetails = await _oBMSDbContext.ReceiptDetails
+                    .Where(x => x.ReceiptID == savedReceiptId)
+                    .ToListAsync();
+                if (oldDetails.Any())
+                {
+                    _oBMSDbContext.ReceiptDetails.RemoveRange(oldDetails);
+                    await _oBMSDbContext.SaveChangesAsync();
+                }
+
                 foreach (ReceiptDetailRequestDto detail in receiptsRequestDto.details)
                 {
-                    ReceiptDetail receiptDetail;
-
-                    // 🔥 Load without tracking to avoid duplicate tracking
-                    var existingDetail = await _oBMSDbContext.ReceiptDetails
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(x => x.ID == detail.ID);
-
-                    receiptDetail = new ReceiptDetail();
-                    receiptDetail.ID = detail.ID;
+                    ReceiptDetail receiptDetail = new ReceiptDetail();
                     receiptDetail.ReceiptID = savedReceiptId;
                     receiptDetail.InvoiceID = detail.InvoiceID;
                     receiptDetail.Amount = detail.Amount;
@@ -1984,15 +1988,7 @@ namespace OBMS.WebAPI.Controllers
                     receiptDetail.BalanceAmount = detail.BalanceAmount;
                     receiptDetail.LastUpdate = DateTime.Now;
 
-                    if (receiptDetail.ID == 0)
-                    {
-                        _oBMSDbContext.ReceiptDetails.Add(receiptDetail);
-                    }
-                    else
-                    {
-                        _oBMSDbContext.Entry(receiptDetail).State = EntityState.Modified; // ✅ avoids tracking clash
-                    }
-
+                    _oBMSDbContext.ReceiptDetails.Add(receiptDetail);
                     await _oBMSDbContext.SaveChangesAsync();
                 }
 
@@ -2048,8 +2044,8 @@ namespace OBMS.WebAPI.Controllers
             try
             {
                 var sql = @"
-                        SELECT 
-                            CAST(ReceiptDetails.ID AS INT) AS ID,
+                        SELECT DISTINCT
+                            CAST(MAX(ReceiptDetails.ID) AS INT) AS ID,
                             CAST(ReceiptDetails.ReceiptID AS INT) AS ReceiptID,
                             CAST(ClientInvoice.ID AS INT) AS InvoiceID,
                             ClientInvoice.InvoiceNo,
@@ -2080,6 +2076,15 @@ namespace OBMS.WebAPI.Controllers
                             ON InvoicePayments.InvoiceID = ClientInvoice.ID
                         WHERE ReceiptDetails.ReceiptID = @ReceiptID
                           AND ClientInvoice.IsDeleted = 'N'
+                        GROUP BY 
+                            ReceiptDetails.ReceiptID,
+                            ClientInvoice.ID,
+                            ClientInvoice.InvoiceNo,
+                            ClientInvoice.ServiceCharges,
+                            ClientInvoice.Discount,
+                            ClientInvoice.TaxAmount,
+                            InvoicePayments.PaidAmount,
+                            ClientInvoice.InvoiceDate
 
                         UNION
 

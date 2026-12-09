@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
@@ -140,12 +140,12 @@
             // ── Items table ───────────────────────────────────────────────
             P(doc, "Received Items", new Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, navy), Element.ALIGN_LEFT, 4f);
 
-            // 9 cols: #, Code, Name, Category, UOM, Ordered Qty, Received Qty, Unit Cost, Line Total
-            var tbl = new PdfPTable(9) { WidthPercentage = 100f, HeaderRows = 1, SpacingAfter = 16f };
-            tbl.SetWidths(new float[] { 0.5f, 1.8f, 3.5f, 2f, 1.2f, 1.8f, 1.8f, 2f, 2f });
+            // 10 cols: #, Code, Name, Category, UOM, Ordered Qty, Received Qty, Unit Cost, Line Total, Remarks
+            var tbl = new PdfPTable(10) { WidthPercentage = 100f, HeaderRows = 1, SpacingAfter = 16f };
+            tbl.SetWidths(new float[] { 0.5f, 1.8f, 3f, 1.8f, 1.2f, 1.8f, 1.8f, 2f, 2f, 2.5f });
 
-            string[] hdrs   = { "#", "Code", "Item Name", "Category", "UOM", "Ordered Qty", "Received Qty", "Unit Cost (RM)", "Total (RM)" };
-            bool[]   numCol = { false, false, false, false, false, true, true, true, true };
+            string[] hdrs   = { "#", "Code", "Item Name", "Category", "UOM", "Ordered Qty", "Received Qty", "Unit Cost (RM)", "Total (RM)", "Remarks" };
+            bool[]   numCol = { false, false, false, false, false, true, true, true, true, false };
             for (int i = 0; i < hdrs.Length; i++)
             {
                 tbl.AddCell(new PdfPCell(new Phrase(hdrs[i], fTH))
@@ -179,12 +179,13 @@
                 AddCell(tbl, recQty.ToString("N2"),     fTD, Element.ALIGN_RIGHT,  bg, border);
                 AddCell(tbl, cost.ToString("N2"),       fTD, Element.ALIGN_RIGHT,  bg, border);
                 AddCell(tbl, total.ToString("N2"),      fTD, Element.ALIGN_RIGHT,  bg, border);
+                AddCell(tbl, Safe(dr, "Remarks"),       fTD, Element.ALIGN_LEFT,   bg, border);
             }
 
             if (dtDetails.Rows.Count == 0)
             {
                 tbl.AddCell(new PdfPCell(new Phrase("No items found.", fTD))
-                { Colspan = 9, HorizontalAlignment = Element.ALIGN_CENTER, Padding = 8f, Border = Rectangle.BOX, BorderColor = border });
+                { Colspan = 10, HorizontalAlignment = Element.ALIGN_CENTER, Padding = 8f, Border = Rectangle.BOX, BorderColor = border });
             }
             else
             {
@@ -199,13 +200,15 @@
                 { HorizontalAlignment = Element.ALIGN_RIGHT, BackgroundColor = totalBg, Padding = 5f, Border = Rectangle.BOX, BorderColor = border });
                 tbl.AddCell(new PdfPCell(new Phrase(grandTotal.ToString("N2"), fTot))
                 { HorizontalAlignment = Element.ALIGN_RIGHT, BackgroundColor = totalBg, Padding = 5f, Border = Rectangle.BOX, BorderColor = border });
+                tbl.AddCell(new PdfPCell(new Phrase("", fTot))
+                { BackgroundColor = totalBg, Padding = 5f, Border = Rectangle.BOX, BorderColor = border });
             }
             doc.Add(tbl);
 
             // Signature row — Prepared By / Received By
             AddSignatureRow(doc, fSigLbl, border,
                 "Prepared By",  Safe(hdr, "ReceivedBy"),
-                "Received By",  "__________________");
+                "Approved By",  "HOD");
 
             doc.Close();
             return ms.ToArray();
@@ -264,8 +267,11 @@
         {
             var ph = new Phrase();
             ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
-            ph.Add(new Chunk("_______________________\n", fLbl));
-            ph.Add(new Chunk(pair[1], fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
             sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
         }
         doc.Add(sigTbl);
@@ -292,7 +298,7 @@
         return dr[col] == DBNull.Value ? "" : (dr[col] ?? "").ToString().Trim();
     }
     private static string SafeOrDash(DataRow dr, string col)
-    { string v = Safe(dr, col); return string.IsNullOrWhiteSpace(v) ? "—" : v; }
+    { string v = Safe(dr, col); return string.IsNullOrWhiteSpace(v) ? "-" : v; }
     private static void P(Document doc, string text, Font font, int align, float spacingAfter)
     { doc.Add(new Paragraph(text, font) { Alignment = align, SpacingAfter = spacingAfter }); }
     private static Paragraph Spacer(float h) { return new Paragraph(" ") { SpacingAfter = h }; }

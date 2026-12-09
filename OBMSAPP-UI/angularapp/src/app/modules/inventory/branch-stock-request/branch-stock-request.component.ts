@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-branch-stock-request',
@@ -33,7 +34,7 @@ export class BranchStockRequestComponent implements OnInit, AfterViewInit {
 
   userAccessModel!: UserAccessModel;
   currentUser        = '';
-  userRole           = '';   // '0'â†’'user', '1'â†’'admin', '2'â†’'superadmin'
+  userRole           = '';   // '0'→'user', '1'→'admin', '2'→'superadmin'
   warningMessage     = '';
   errorMessage       = '';
   showLoadingSpinner = false;
@@ -114,7 +115,13 @@ export class BranchStockRequestComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(event: Event): void {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/BranchStockRequestReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&BSRID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(event: Event): void {
     this.filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = this.filterValue.trim().toLowerCase();
   }
@@ -211,4 +218,3 @@ export class BranchStockRequestComponent implements OnInit, AfterViewInit {
 
   hideSpinner(): void { this.showLoadingSpinner = false; }
 }
-

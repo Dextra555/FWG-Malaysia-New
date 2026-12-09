@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { environment } from '../../../../../environments/environment';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -32,9 +32,9 @@ export class CurrentStockReportComponent implements OnInit {
   loadingSizes: boolean  = false;
   userAccessModel!: UserAccessModel;
 
-  /** Parent categories with sub-categories â€” rendered as mat-optgroup */
+  /** Parent categories with sub-categories — rendered as mat-optgroup */
   categoryGroups: { parent: any; children: any[] }[] = [];
-  /** Standalone categories (no children) â€” rendered flat */
+  /** Standalone categories (no children) — rendered flat */
   categoryFlat: any[] = [];
 
   constructor(
@@ -70,7 +70,7 @@ export class CurrentStockReportComponent implements OnInit {
     }
     this.getUserAccessRights(this.currentUser, 'Current Stock Report');
 
-    // When Category changes â†’ clear Size and reload size list
+    // When Category changes → clear Size and reload size list
     this.frm.get('CategoryID')!.valueChanges.subscribe((catId: any) => {
       this.frm.get('Size')!.setValue('', { emitEvent: false });
       this.sizeList = [];
@@ -99,7 +99,7 @@ export class CurrentStockReportComponent implements OnInit {
               this.itemList = d || [];
             });
 
-            this.service.getCategories().subscribe((d: any) => {
+            this.service.getCategoryByCat('P').subscribe((d: any) => {
               const all = (d || []).filter((c: any) => c.ID > 0);
               this.categoryList = all;
               this.buildCategoryGroups(all);

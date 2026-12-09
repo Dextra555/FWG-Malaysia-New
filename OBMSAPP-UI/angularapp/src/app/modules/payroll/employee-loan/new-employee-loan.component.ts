@@ -501,7 +501,7 @@ export class NewEmployeeLoanComponent implements OnInit {
                     )
                   }).subscribe({
                     next: ({ salaryProcessed }) => {
-                      if (salaryProcessed && this.currentUser !== 'superadmin') {
+                      if (salaryProcessed && this.userRole !== 'superadmin') {
                         this.showMessage(
                           `Salary already processed for this Guard/Staff. You do not have the right to update or save. Please contact HQ for more information.`,
                           'warning',
@@ -590,7 +590,7 @@ export class NewEmployeeLoanComponent implements OnInit {
               )
             }).subscribe({
               next: ({ salaryProcessed, resignDate }) => {
-                if (salaryProcessed && this.currentUser !== 'superadmin') {
+                if (salaryProcessed && this.userRole !== 'superadmin') {
                   this.showMessage(
                     `Salary already processed for this Guard/Staff. You do not have the right to update or save. Please contact HQ for more information.`,
                     'warning',

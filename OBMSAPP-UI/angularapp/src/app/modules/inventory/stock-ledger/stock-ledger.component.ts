@@ -92,6 +92,7 @@ export class StockLedgerComponent implements OnInit, AfterViewInit {
 
   userAccessModel!: UserAccessModel;
   currentUser: string = '';
+  userRole: string = '';
   warningMessage: string = '';
   errorMessage: string = '';
   noDataMessage: string = '';
@@ -134,6 +135,10 @@ export class StockLedgerComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {
     this.titleService.setTitle('Stock Ledger');
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     if (!this.currentUser || this.currentUser === 'null') {
       this._dataService.getUsername().subscribe(u => { this.currentUser = u; });
     }
@@ -151,7 +156,7 @@ export class StockLedgerComponent implements OnInit, AfterViewInit {
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
 
-          if (!this.userAccessModel.readAccess && this.currentUser !== 'superadmin') {
+          if (!this.userAccessModel.readAccess && this.userRole !== 'superadmin') {
             this.warningMessage = `Dear <b>${this.currentUser}</b>,<br>
               You do not have permission to view this page.<br>
               Please contact your administrator.`;

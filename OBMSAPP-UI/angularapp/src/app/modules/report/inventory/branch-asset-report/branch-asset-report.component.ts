@@ -21,6 +21,7 @@ export class BranchAssetReportComponent implements OnInit {
 
   frm!: FormGroup;
   branchList: any[]  = [];
+  assetList:  any[]  = [];
   currentUser: string  = '';
   errorMessage: string   = '';
   warningMessage: string = '';
@@ -50,18 +51,19 @@ export class BranchAssetReportComponent implements OnInit {
     private _masterService: MastermoduleService,
     private service: InventoryService,
     private fb: FormBuilder,
-    private _dataService: DatasharingService
-  ,
+    private _dataService: DatasharingService,
     private titleService: Title) {
     this.currentUser = sessionStorage.getItem('username')!;
     this.url += this.currentUrl;
     this.url += 'LoginID=' + this.currentUser;
 
-    // No date filter â€” current snapshot only
     this.frm = this.fb.group({
-      BranchID:    ['0'],    // optional â€” 0 = All Branches
-      AssetStatus: ['ALL'],  // default = All Statuses
-      AssetType:   ['ALL'],  // default = All Types
+      BranchID:    ['0'],
+      AssetStatus: ['ALL'],
+      AssetType:   ['ALL'],
+      AssetID:     ['0'],    // 0 = All Assets (maintenance filter)
+      StartDate:   [null],   // maintenance date range
+      EndDate:     [null],
     });
 
     this.userAccessModel = {
@@ -79,6 +81,11 @@ export class BranchAssetReportComponent implements OnInit {
     this.getUserAccessRights(this.currentUser, 'Branch Asset Report');
   }
 
+  /** true only when Asset Maintenance mode is selected */
+  get isMaintMode(): boolean {
+    return this.frm.get('AssetType')?.value === 'Asset Maintenance';
+  }
+
   getUserAccessRights(userName: string, screenName: string): void {
     this.showLoadingSpinner = true;
     this._masterService.getUserAccessRights(userName, screenName).subscribe(
@@ -92,9 +99,13 @@ export class BranchAssetReportComponent implements OnInit {
           if (this.userAccessModel.readAccess === true || this.currentUser === 'superadmin') {
             this.warningMessage = '';
 
-            // Load branch dropdown using getBranchMasterList
             this._masterService.getBranchMasterList().subscribe((d: any[]) => {
               this.branchList = d || [];
+            });
+
+            // Load asset list for maintenance item filter
+            this.service.getAssetList().subscribe((d: any[]) => {
+              this.assetList = (d || []).filter((a: any) => a.AssetStatus !== 'Disposed');
             });
 
           } else {
@@ -109,14 +120,29 @@ export class BranchAssetReportComponent implements OnInit {
     );
   }
 
+  returnDate(d: any): string {
+    if (!d) return '';
+    const dt = new Date(d);
+    const y  = dt.getFullYear();
+    const m  = String(dt.getMonth() + 1).padStart(2, '0');
+    const dy = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dy}`;
+  }
+
   onSubmit(): void {
     this.errorMessage = '';
     const raw = this.frm.value;
 
     let localURL = '';
     localURL += '&BranchID='    + (raw.BranchID    || '0');
-    localURL += '&AssetStatus=' + (raw.AssetStatus || 'ALL');
+    localURL += '&AssetStatus=' + (raw.AssetStatus  || 'ALL');
     localURL += '&AssetType='   + encodeURIComponent(raw.AssetType || 'ALL');
+
+    if (this.isMaintMode) {
+      localURL += '&AssetID='   + (raw.AssetID || '0');
+      localURL += '&StartDate=' + this.returnDate(raw.StartDate);
+      localURL += '&EndDate='   + this.returnDate(raw.EndDate);
+    }
 
     this.urlSafe = this.sanitizer.bypassSecurityTrustResourceUrl(this.url + localURL);
   }
@@ -126,20 +152,28 @@ export class BranchAssetReportComponent implements OnInit {
     const raw = this.frm.value;
 
     const params = new URLSearchParams();
-    params.set('LoginID',     this.currentUser       || '');
-    params.set('BranchID',    String(raw.BranchID    || 0));
-    params.set('AssetStatus', raw.AssetStatus        || 'ALL');
-    params.set('AssetType',   raw.AssetType          || 'ALL');
+    params.set('LoginID',     this.currentUser        || '');
+    params.set('BranchID',    String(raw.BranchID     || 0));
+    params.set('AssetStatus', raw.AssetStatus         || 'ALL');
+    params.set('AssetType',   raw.AssetType           || 'ALL');
     params.set('format',      'excel');
+
+    if (this.isMaintMode) {
+      params.set('AssetID',   String(raw.AssetID || 0));
+      params.set('StartDate', this.returnDate(raw.StartDate));
+      params.set('EndDate',   this.returnDate(raw.EndDate));
+    }
 
     const baseUrl = environment.baseReportUrl + 'Inventory/BranchAssetReport.aspx';
     window.open(baseUrl + '?' + params.toString(), '_blank');
   }
 
   onClear(): void {
-    this.frm.patchValue({ BranchID: '0', AssetStatus: 'ALL', AssetType: 'ALL' });
+    this.frm.patchValue({
+      BranchID: '0', AssetStatus: 'ALL', AssetType: 'ALL',
+      AssetID: '0', StartDate: null, EndDate: null
+    });
     this.urlSafe      = undefined;
     this.errorMessage = '';
   }
 }
-

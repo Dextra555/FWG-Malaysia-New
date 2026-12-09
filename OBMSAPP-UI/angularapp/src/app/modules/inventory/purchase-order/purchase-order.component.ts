@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-purchase-order',
@@ -72,7 +73,13 @@ export class PurchaseOrderComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(e: Event): void { this.filterValue = (e.target as HTMLInputElement).value; this.dataSource.filter = this.filterValue.trim().toLowerCase(); }
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/POReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&POID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(e: Event): void { this.filterValue = (e.target as HTMLInputElement).value; this.dataSource.filter = this.filterValue.trim().toLowerCase(); }
   announceSortChange(s: Sort): void { this._liveAnnouncer.announce(s.direction ? `Sorted ${s.direction}ending` : 'Sorting cleared'); }
 
   getStatusClass(s: string): string {
@@ -112,4 +119,3 @@ export class PurchaseOrderComponent implements OnInit, AfterViewInit {
   }
   hideSpinner(): void { this.showLoadingSpinner = false; }
 }
-

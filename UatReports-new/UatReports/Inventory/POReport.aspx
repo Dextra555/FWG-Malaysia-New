@@ -7,11 +7,11 @@
 <%@ Import Namespace="System.IO" %>
 <script runat="server">
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════════════
     // OBMS Purchase Order PDF Report
     // URL: POReport.aspx?LoginID=<user>&POID=<id>
-    // A4 Landscape â€” more columns (item + price columns need the width).
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // A4 Landscape — more columns (item + price columns need the width).
+    // ════════════════════════════════════════════════════════════════════════
 
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -73,9 +73,9 @@
         Response.End();
     }
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════════════
     // PDF BUILDER
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════════════
 
     private byte[] BuildPdf(string loginID, DataRow hdr, DataTable dtDetails)
     {
@@ -101,7 +101,7 @@
 
         using (var ms = new MemoryStream())
         {
-            // Landscape â€” more room for price columns
+            // Landscape — more room for price columns
             var doc    = new Document(PageSize.A4.Rotate(), 30f, 30f, 35f, 35f);
             var writer = PdfWriter.GetInstance(doc, ms);
             writer.PageEvent = new FooterEvent(loginID, fFoot, navy);
@@ -115,12 +115,12 @@
 
             P(doc, "PURCHASE ORDER", fTitle, Element.ALIGN_CENTER, 8f);
 
-            // â”€â”€ Document header info: Supplier (left) | PO Details (right) â”€â”€â”€â”€â”€â”€
+            // ── Document header info: Supplier (left) | PO Details (right) ──────
             var infoTbl = new PdfPTable(2) { WidthPercentage = 100f, SpacingAfter = 10f };
             infoTbl.SetWidths(new float[] { 1f, 1f });
             infoTbl.DefaultCell.Border = Rectangle.NO_BORDER;
 
-            // â”€â”€ LEFT: Supplier block â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── LEFT: Supplier block ──────────────────────────────────────────────
             var leftTbl = new PdfPTable(2) { WidthPercentage = 100f };
             leftTbl.SetWidths(new float[] { 2.5f, 4.5f });
             leftTbl.DefaultCell.Border = Rectangle.NO_BORDER;
@@ -128,8 +128,11 @@
             var supplierBlockTitle = new Phrase("SUPPLIER DETAILS", new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, navy));
             leftTbl.AddCell(new PdfPCell(supplierBlockTitle) { Colspan = 2, Border = Rectangle.NO_BORDER, Padding = 2f, PaddingBottom = 4f });
 
-            AddInfoRow(leftTbl, "Supplier",         Safe(hdr, "SupplierName"),    fLabel, fValue);
-            AddInfoRow(leftTbl, "Address",          Safe(hdr, "SupplierAddress"), fLabel, fValue);
+            AddInfoRow(leftTbl, "Supplier",   Safe(hdr, "SupplierName"),     fLabel, fValue);
+            AddInfoRow(leftTbl, "Address 1",  Safe(hdr, "SupplierAddress1"), fLabel, fValue);
+            string addr2 = Safe(hdr, "SupplierAddress2");
+            if (!string.IsNullOrWhiteSpace(addr2))
+                AddInfoRow(leftTbl, "Address 2", addr2, fLabel, fValue);
             string supplierPhone = Safe(hdr, "SupplierPhone");
             if (!string.IsNullOrWhiteSpace(supplierPhone))
                 AddInfoRow(leftTbl, "Phone", supplierPhone, fLabel, fValue);
@@ -139,7 +142,7 @@
 
             infoTbl.AddCell(new PdfPCell(leftTbl) { Border = Rectangle.NO_BORDER, Padding = 2f });
 
-            // â”€â”€ RIGHT: PO Details block â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── RIGHT: PO Details block ───────────────────────────────────────────
             var rightTbl = new PdfPTable(2) { WidthPercentage = 100f };
             rightTbl.SetWidths(new float[] { 2.5f, 4.5f });
             rightTbl.DefaultCell.Border = Rectangle.NO_BORDER;
@@ -153,7 +156,7 @@
             AddInfoRow(rightTbl, "Expected Date", Safe(hdr, "ExpectedDate"),                         fLabel, fValue);
             AddInfoRow(rightTbl, "Warehouse",     Safe(hdr, "WarehouseName"),                        fLabel, fValue);
             string linkedPR = Safe(hdr, "LinkedPRNumber");
-            AddInfoRow(rightTbl, "Linked PR",     string.IsNullOrWhiteSpace(linkedPR) ? "â€”" : linkedPR, fLabel, fValue);
+            AddInfoRow(rightTbl, "Linked PR",     string.IsNullOrWhiteSpace(linkedPR) ? "—" : linkedPR, fLabel, fValue);
 
 
             infoTbl.AddCell(new PdfPCell(rightTbl) { Border = Rectangle.NO_BORDER, Padding = 2f });
@@ -168,15 +171,15 @@
                 doc.Add(new Paragraph(ph) { SpacingAfter = 6f });
             }
 
-            // â”€â”€ Items table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Items table ───────────────────────────────────────────────
             P(doc, "Order Items", new Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, navy), Element.ALIGN_LEFT, 4f);
 
-            // 10 columns: #, Code, Name, Category, UOM, Ordered, Received, Pending, Unit Price, Total
-            var tbl = new PdfPTable(10) { WidthPercentage = 100f, HeaderRows = 1, SpacingAfter = 16f };
-            tbl.SetWidths(new float[] { 0.5f, 1.8f, 3.5f, 2f, 1.2f, 1.5f, 1.5f, 1.5f, 2f, 2f });
+            // 11 columns: #, Code, Name, Category, UOM, Ordered, Received, Pending, Unit Price, Total, Remarks
+            var tbl = new PdfPTable(11) { WidthPercentage = 100f, HeaderRows = 1, SpacingAfter = 16f };
+            tbl.SetWidths(new float[] { 0.5f, 1.8f, 3f, 1.8f, 1.2f, 1.5f, 1.5f, 1.5f, 2f, 2f, 2.5f });
 
-            string[] hdrs   = { "#", "Code", "Item Name", "Category", "UOM", "Ordered", "Received", "Pending", "Unit Price (RM)", "Total (RM)" };
-            bool[]   numCol = { false, false, false, false, false, true, true, true, true, true };
+            string[] hdrs   = { "#", "Code", "Item Name", "Category", "UOM", "Ordered", "Received", "Pending", "Unit Price (RM)", "Total (RM)", "Remarks" };
+            bool[]   numCol = { false, false, false, false, false, true, true, true, true, true, false };
             for (int i = 0; i < hdrs.Length; i++)
             {
                 tbl.AddCell(new PdfPCell(new Phrase(hdrs[i], fTH))
@@ -211,12 +214,13 @@
                 AddCell(tbl, pending.ToString("N2"),     fTD, Element.ALIGN_RIGHT,  bg, border);
                 AddCell(tbl, price.ToString("N2"),       fTD, Element.ALIGN_RIGHT,  bg, border);
                 AddCell(tbl, total.ToString("N2"),       fTD, Element.ALIGN_RIGHT,  bg, border);
+                AddCell(tbl, Safe(dr, "Remarks"),        fTD, Element.ALIGN_LEFT,   bg, border);
             }
 
             if (dtDetails.Rows.Count == 0)
             {
                 tbl.AddCell(new PdfPCell(new Phrase("No items found.", fTD))
-                { Colspan = 10, HorizontalAlignment = Element.ALIGN_CENTER, Padding = 8f, Border = Rectangle.BOX, BorderColor = border });
+                { Colspan = 11, HorizontalAlignment = Element.ALIGN_CENTER, Padding = 8f, Border = Rectangle.BOX, BorderColor = border });
             }
             else
             {
@@ -230,21 +234,24 @@
                 }
                 tbl.AddCell(new PdfPCell(new Phrase(grandTotal.ToString("N2"), fTot))
                 { HorizontalAlignment = Element.ALIGN_RIGHT, BackgroundColor = totalBg, Padding = 5f, Border = Rectangle.BOX, BorderColor = border });
+                tbl.AddCell(new PdfPCell(new Phrase("", fTot))
+                { BackgroundColor = totalBg, Padding = 5f, Border = Rectangle.BOX, BorderColor = border });
             }
             doc.Add(tbl);
 
-            // Signature row â€” Prepared By only
+            // Signature row — Prepared By only
             AddSignatureRow(doc, fSigLbl, border,
-                "Prepared By",  SafeOrDash(hdr, "RequestedBy"));
+                "Prepared By",  SafeOrDash(hdr, "RequestedBy"),
+                "Approved By",  SafeOrDash(hdr, "ApprovedBy"));
 
             doc.Close();
             return ms.ToArray();
         }
     }
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════════════
     // SHARED HELPERS
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════════════
 
     private void AddCompanyHeader(Document doc, BaseColor navy, Font fCoName, Font fCoReg, Font fCoSub)
     {
@@ -286,14 +293,22 @@
     }
 
     private static void AddSignatureRow(Document doc, Font fLbl, BaseColor border,
-        string lLabel, string lName)
+        string lLabel, string lName,
+        string rLabel = "Approved By", string rName = "")
     {
-        var sigTbl = new PdfPTable(1) { WidthPercentage = 40f, HorizontalAlignment = Element.ALIGN_LEFT, SpacingBefore = 10f };
-        var ph = new Phrase();
-        ph.Add(new Chunk(lLabel + "\n\n\n", fLbl));
-        ph.Add(new Chunk("_______________________\n", fLbl));
-        ph.Add(new Chunk(lName, fLbl));
-        sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
+        var sigTbl = new PdfPTable(2) { WidthPercentage = 80f, HorizontalAlignment = Element.ALIGN_LEFT, SpacingBefore = 10f };
+        sigTbl.SetWidths(new float[] { 1f, 1f });
+        foreach (var pair in new[] { new[]{lLabel, lName}, new[]{rLabel, rName} })
+        {
+            var ph = new Phrase();
+            ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
+            sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
+        }
         doc.Add(sigTbl);
     }
 
@@ -318,7 +333,7 @@
         return dr[col] == DBNull.Value ? "" : (dr[col] ?? "").ToString().Trim();
     }
     private static string SafeOrDash(DataRow dr, string col)
-    { string v = Safe(dr, col); return string.IsNullOrWhiteSpace(v) ? "â€”" : v; }
+    { string v = Safe(dr, col); return string.IsNullOrWhiteSpace(v) ? "-" : v; }
     private static void P(Document doc, string text, Font font, int align, float spacingAfter)
     { doc.Add(new Paragraph(text, font) { Alignment = align, SpacingAfter = spacingAfter }); }
     private static Paragraph Spacer(float h) { return new Paragraph(" ") { SpacingAfter = h }; }

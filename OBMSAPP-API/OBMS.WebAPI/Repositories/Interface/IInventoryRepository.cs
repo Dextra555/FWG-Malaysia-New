@@ -318,6 +318,7 @@ namespace OBMS.WebAPI.Repositories.Interface
         Task<AssetAllocationListDto?> GetAssetAllocationByID(int id, string userName);
         Task<List<AssetAllocationListDto>> GetActiveAllocationsByAsset(int assetID, string userName);
         Task<(bool Success, string Message, AssetAllocation? Record)> SaveAssetAllocation(AssetAllocationRequestDto dto);
+        Task<(bool Success, string Message)> UpdateAssetAllocation(AssetAllocationRequestDto dto);
         Task<(bool Success, string Message)> CancelAssetAllocation(int id, string currentUser);
 
         // ── Part 6: Asset Transfer ────────────────────────────────────────────────
@@ -325,6 +326,7 @@ namespace OBMS.WebAPI.Repositories.Interface
         Task<List<AssetTransferListDto>> GetAssetTransferList(string userName);
         Task<AssetTransferListDto?> GetAssetTransferByID(int id, string userName);
         Task<(bool Success, string Message, AssetTransfer? Record)> SaveAssetTransfer(AssetTransferRequestDto dto);
+        Task<(bool Success, string Message)> UpdateAssetTransfer(AssetTransferRequestDto dto);
 
         // ── Part 6: Asset Return ──────────────────────────────────────────────────
 

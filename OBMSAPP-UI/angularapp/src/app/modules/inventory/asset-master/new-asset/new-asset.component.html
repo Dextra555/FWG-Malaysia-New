@@ -158,6 +158,28 @@
           </div>
           <div class="col-12 col-md-3">
             <mat-form-field appearance="outline">
+              <mat-label>Puspakom Inspection Date</mat-label>
+              <input matInput [matDatepicker]="pickerPuspakom" formControlName="PuspakomInspectionDate" autocomplete="off">
+              <mat-datepicker-toggle matSuffix [for]="pickerPuspakom"></mat-datepicker-toggle>
+              <mat-datepicker #pickerPuspakom></mat-datepicker>
+            </mat-form-field>
+          </div>
+          <div class="col-12 col-md-3">
+            <mat-form-field appearance="outline">
+              <mat-label>SPAD License Renewal Date</mat-label>
+              <input matInput [matDatepicker]="pickerSPAD" formControlName="SPADLicenseRenewalDate" autocomplete="off">
+              <mat-datepicker-toggle matSuffix [for]="pickerSPAD"></mat-datepicker-toggle>
+              <mat-datepicker #pickerSPAD></mat-datepicker>
+            </mat-form-field>
+          </div>
+          <div class="col-12 col-md-3">
+            <mat-form-field appearance="outline">
+              <mat-label>Mileage (km)</mat-label>
+              <input matInput type="number" min="0" formControlName="Mileage" placeholder="e.g. 45000" autocomplete="off">
+            </mat-form-field>
+          </div>
+          <div class="col-12 col-md-3">
+            <mat-form-field appearance="outline">
               <mat-label>Service Last Date</mat-label>
               <input matInput [matDatepicker]="pickerServiceLastV" formControlName="ServiceLastDate" autocomplete="off">
               <mat-datepicker-toggle matSuffix [for]="pickerServiceLastV"></mat-datepicker-toggle>

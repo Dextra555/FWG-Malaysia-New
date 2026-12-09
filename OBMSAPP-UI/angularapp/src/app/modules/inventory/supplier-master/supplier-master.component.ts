@@ -1,17 +1,18 @@
-﻿import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort, Sort } from '@angular/material/sort';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
-import { InventoryService } from "../../../service/inventory.service";
+import { InventoryService } from '../../../service/inventory.service';
 import { UserAccessModel } from 'src/app/model/userAccesModel';
 import { DatasharingService } from 'src/app/service/datasharing.service';
 import { MastermoduleService } from 'src/app/service/mastermodule.service';
 import { DialogConfirmationComponent } from 'src/app/components/dialog-confirmation/dialog-confirmation.component';
 import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 export interface PeriodicElement {
   s_no: number;
@@ -27,10 +28,9 @@ export interface PeriodicElement {
   styleUrls: ['./supplier-master.component.css']
 })
 export class SupplierMasterComponent implements AfterViewInit {
-  @ViewChild(MatPaginator)
-  paginator!: MatPaginator;
-  @ViewChild(MatSort)
-  sort!: MatSort;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
   userAccessModel!: UserAccessModel;
   currentUser: string = '';
   userRole: string = '';
@@ -41,19 +41,26 @@ export class SupplierMasterComponent implements AfterViewInit {
   dataSource = new MatTableDataSource<PeriodicElement>();
   pageSizeOptions: number[] = [];
 
-  constructor(private _liveAnnouncer: LiveAnnouncer, public dialog: MatDialog, private service: InventoryService, private route: Router,
-    private _dataService: DatasharingService, private _masterService: MastermoduleService,
-    private titleService: Title) {
+  constructor(
+    private _liveAnnouncer: LiveAnnouncer,
+    public dialog: MatDialog,
+    private service: InventoryService,
+    private route: Router,
+    private _dataService: DatasharingService,
+    private _masterService: MastermoduleService,
+    private titleService: Title
+  ) {
     this.userAccessModel = {
       readAccess: false,
       updateAccess: false,
       deleteAccess: false,
       createAccess: false,
-    }
+    };
     for (let i = 10; i <= 50; i += 10) {
       this.pageSizeOptions.push(i);
     }
   }
+
   ngOnInit(): void {
     this.titleService.setTitle('Supplier Master');
     this.currentUser = sessionStorage.getItem('username')!;
@@ -68,21 +75,21 @@ export class SupplierMasterComponent implements AfterViewInit {
     }
     this.getUserAccessRights(this.currentUser, 'Supplier Master');
   }
+
   getUserAccessRights(userName: string, screenName: string) {
     this._masterService.getUserAccessRights(userName, screenName).subscribe(
       (data) => {
         if (data != null) {
           this.showLoadingSpinner = true;
-          this.userAccessModel.readAccess = data.Read
+          this.userAccessModel.readAccess = data.Read;
           this.userAccessModel.deleteAccess = data.Delete;
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
-
           if (this.userAccessModel.readAccess === true || this.userRole == 'superadmin') {
             this.warningMessage = '';
             this.service.getSuppliers().subscribe((d: any) => {
               if (d.length > 0) {
-                d.map((d: any) => d['Address'] = d['Address1'] + ", " + d['Address2'])
+                d.map((d: any) => d['Address'] = d['Address1'] + ', ' + d['Address2']);
                 this.dataSource = new MatTableDataSource(d);
                 this.pageSizeOptions = [];
                 const totalRows = d.length;
@@ -97,7 +104,7 @@ export class SupplierMasterComponent implements AfterViewInit {
               } else {
                 this.errorMessage = `No data available for <span style="color: black;">${this.currentUser}</span>. Please try again later.`;
               }
-            })
+            });
             this.hideLoadingSpinner();
           } else {
             this.warningMessage = `Dear <B>${this.currentUser}</B>, <br>
@@ -107,13 +114,22 @@ export class SupplierMasterComponent implements AfterViewInit {
             this.hideLoadingSpinner();
           }
         }
-
       },
       (error) => {
         this.handleErrors(error);
       }
     );
   }
+
+  onPrintPDF(row: any): void {
+    window.open(
+      environment.baseReportUrl + 'Inventory/SupplierMasterReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&SupplierID=' + encodeURIComponent(row.ID),
+      '_blank'
+    );
+  }
+
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
@@ -134,7 +150,6 @@ export class SupplierMasterComponent implements AfterViewInit {
 
   deleteClickButton(id: number): void {
     this.showLoadingSpinner = true;
-
     this.dialog
       .open(DialogConfirmationComponent, {
         data: `Are you sure you want to delete this Item?`
@@ -142,7 +157,6 @@ export class SupplierMasterComponent implements AfterViewInit {
       .afterClosed()
       .subscribe((result: { confirmDialog: boolean; remarks: any }) => {
         if (result.confirmDialog) {
-
           this.service.deleteSupplierType(id).subscribe({
             next: res => {
               this.showMessage(`Supplier deleted successfully.`, 'success', 'Success Message');
@@ -154,22 +168,24 @@ export class SupplierMasterComponent implements AfterViewInit {
               this.showMessage(`Supplier Failed to delete records due to ${err}`, 'error', 'Error Message');
             }
           });
-
         } else {
           this.hideLoadingSpinner();
         }
       });
-
   }
-  private showMessage(message: string, icon: 'success' | 'warning' | 'info' | 'error' = 'info',
-    title: 'Success Message' | 'Warning Message' | 'Error Message'): void {
+
+  private showMessage(
+    message: string,
+    icon: 'success' | 'warning' | 'info' | 'error' = 'info',
+    title: 'Success Message' | 'Warning Message' | 'Error Message' = 'Success Message'
+  ): void {
     Swal.fire({
       toast: true,
       position: 'top',
       showConfirmButton: false,
       title: title,
       text: message,
-      icon: icon, // Dynamically set the icon based on the parameter
+      icon: icon,
       showCloseButton: false,
       timer: 5000,
       width: '600px',
@@ -180,14 +196,15 @@ export class SupplierMasterComponent implements AfterViewInit {
     this.hideLoadingSpinner();
     return;
   }
+
   handleErrors(error: string) {
     if (error != null && error != '') {
       this.errorMessage = error;
       this.hideLoadingSpinner();
     }
   }
+
   hideLoadingSpinner() {
-    this.showLoadingSpinner = false
+    this.showLoadingSpinner = false;
   }
 }
-

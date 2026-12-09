@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
@@ -250,7 +250,7 @@
             // ── Signature section ─────────────────────────────────────────
             AddSignatureRow(doc, fSigLbl,
                 "Prepared By",   SafeOrDash(hdr, "PreparedBy"),
-                "Returned By",   "________________________");
+                "Approved By",   "HOD");
 
             doc.Close();
             return ms.ToArray();
@@ -345,8 +345,11 @@
         {
             var ph = new Phrase();
             ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
-            ph.Add(new Chunk("_______________________\n", fLbl));
-            ph.Add(new Chunk(pair[1], fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
             sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
         }
         doc.Add(sigTbl);
@@ -379,7 +382,7 @@
     private static string SafeOrDash(DataRow dr, string col)
     {
         string v = Safe(dr, col);
-        return string.IsNullOrWhiteSpace(v) ? "—" : v;
+        return string.IsNullOrWhiteSpace(v) ? "-" : v;
     }
 
     /// <summary>Parses a decimal from a DataRow field; returns 0 on failure.</summary>

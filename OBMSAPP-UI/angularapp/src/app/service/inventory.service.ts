@@ -1083,6 +1083,11 @@ export class InventoryService {
       .pipe(catchError(this.errorHandle));
   }
 
+  updateAssetAllocation(body: any): Observable<any> {
+    return this.httpClient.post<any>(this.apiUrl + 'Inventory/UpdateAssetAllocation', body)
+      .pipe(catchError(this.errorHandle));
+  }
+
   // ── Part 6: Asset Transfer ─────────────────────────────────────────────────
 
   getAssetTransferList(): Observable<any[]> {
@@ -1103,6 +1108,11 @@ export class InventoryService {
 
   saveAssetTransfer(body: any): Observable<any> {
     return this.httpClient.post<any>(this.apiUrl + 'Inventory/SaveAssetTransfer', body)
+      .pipe(catchError(this.errorHandle));
+  }
+
+  updateAssetTransfer(body: any): Observable<any> {
+    return this.httpClient.put<any>(this.apiUrl + 'Inventory/UpdateAssetTransfer', body)
       .pipe(catchError(this.errorHandle));
   }
 

@@ -16,7 +16,7 @@
         <div class="col-12 col-md-5">
           <mat-form-field appearance="outline">
             <mat-label>Asset <span style="color:red">*</span></mat-label>
-            <mat-select formControlName="AssetID" (openedChange)="onAssetOpen($event)" [disabled]="editMaintID > 0">
+            <mat-select formControlName="AssetID" (openedChange)="onAssetOpen($event)" [disabled]="editMaintID > 0" (selectionChange)="onAssetSelect($event.value)">
               <mat-option disabled style="position:sticky;top:0;background:#fff;z-index:1;padding:0">
                 <div style="padding:4px 10px">
                   <input type="text" placeholder="Search asset…" [value]="assetSearch"
@@ -26,10 +26,17 @@
                 </div>
               </mat-option>
               <mat-option [value]="0">-- Select Asset --</mat-option>
-              <mat-option *ngFor="let a of filteredAssets" [value]="a.ID">{{a.AssetCode}} — {{a.Name}}</mat-option>
+              <mat-option *ngFor="let a of filteredAssets" [value]="a.ID">{{a.AssetCode}} — {{a.Name}}{{ a.SerialNumber ? ' (SN: ' + a.SerialNumber + ')' : '' }}</mat-option>
               <mat-option disabled *ngIf="filteredAssets.length === 0 && assetSearch.length > 0">No results found.</mat-option>
             </mat-select>
           </mat-form-field>
+        </div>
+        <!-- Serial No display -->
+        <div class="col-12 col-md-3" *ngIf="selectedAsset">
+          <div class="p-2" style="background:#f5edf0;border-left:4px solid #4D1220;border-radius:4px;height:56px;display:flex;flex-direction:column;justify-content:center">
+            <small class="text-muted d-block" style="font-size:11px">Serial No</small>
+            <strong style="color:#4D1220">{{selectedAsset.SerialNumber || "�"}}</strong>
+          </div>
         </div>
         <div class="col-12 col-md-3">
           <mat-form-field appearance="outline">

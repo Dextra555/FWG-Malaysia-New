@@ -104,11 +104,12 @@ namespace OBMS.WebAPI.Models.DTO
     // ── RS9 ─────────────────────────────────────────────────────────────────
     public class AssetExpiryAlertDto
     {
-        public int      AssetID    { get; set; }
-        public string   AssetCode  { get; set; } = string.Empty;
-        public string   AssetName  { get; set; } = string.Empty;
-        public string   ExpiryType { get; set; } = string.Empty;  // 'Road Tax' | 'Insurance' | 'Service'
-        public DateTime ExpiryDate { get; set; }
-        public int      DaysLeft   { get; set; }
+        public int      AssetID      { get; set; }
+        public string   AssetCode    { get; set; } = string.Empty;
+        public string   AssetName    { get; set; } = string.Empty;
+        public string   SerialNumber { get; set; } = string.Empty;
+        public string   ExpiryType   { get; set; } = string.Empty;  // 'Road Tax' | 'Insurance' | 'Puspakom' | 'SPAD License' | 'Service'
+        public DateTime ExpiryDate   { get; set; }
+        public int      DaysLeft     { get; set; }
     }
 }

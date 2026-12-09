@@ -222,6 +222,11 @@ export class InventoryDashboardComponent implements OnInit {
 
   // â”€â”€ Pending Activities dialog â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+  // ── User Manual ──────────────────────────────────────────────────────────
+  openUserManual(): void {
+    window.open('assets/OBMS_Inventory_End_User_Manual.html', '_blank');
+  }
+
   openPendingActivity(type: PendingActivityType, title: string, count: number): void {
     this._dialog.open(PendingActivityDialogComponent, {
       width: '820px',

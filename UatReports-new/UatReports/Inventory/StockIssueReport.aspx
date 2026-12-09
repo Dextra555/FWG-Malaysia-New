@@ -256,7 +256,7 @@
             // ── Signature section ─────────────────────────────────────────
             AddSignatureRow(doc, fSigLbl,
                 "Prepared By",  Safe(hdr, "PreparedBy"),
-                "Received By",  "________________________");
+                "Approved By",  "HOD");
 
             doc.Close();
             return ms.ToArray();
@@ -351,8 +351,11 @@
         {
             var ph = new Phrase();
             ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
-            ph.Add(new Chunk("_______________________\n", fLbl));
-            ph.Add(new Chunk(pair[1], fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
             sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
         }
         doc.Add(sigTbl);

@@ -35,18 +35,22 @@ export class AssetTransferComponent implements OnInit, AfterViewInit {
 
   frm!: FormGroup;
   assetList: any[] = [];
+  selectedAsset: any = null;
   branchList: any[] = [];
   employeeList: any[] = [];
   filteredToList: any[] = [];
   toSearch = '';
   toTypes = ['Branch', 'Staff', 'Guard'];
   transferNo = '';
+  editMode = false;
+  editID = 0;
   // Search filter state for Asset and Branch
   assetSearch = '';  filteredAssets:   any[] = [];
   branchSearch = ''; filteredBranches: any[] = [];
 
   // Current allocation of selected asset
   currentAllocation: any = null;
+  selectedBranchCode = '';
 
   constructor(
     private fb: FormBuilder, private _liveAnnouncer: LiveAnnouncer,
@@ -103,6 +107,7 @@ export class AssetTransferComponent implements OnInit, AfterViewInit {
 
   onAssetChange(assetID: number): void {
     this.currentAllocation = null;
+    this.selectedAsset = this.assetList.find(a => a.ID === +assetID) || null;
     if (!assetID || assetID === 0) return;
     this.service.getActiveAllocationsByAsset(+assetID).subscribe({
       next: (allocs: any[]) => {
@@ -114,19 +119,69 @@ export class AssetTransferComponent implements OnInit, AfterViewInit {
     });
   }
 
-  onToTypeChange(): void { this.frm.get('ToID')?.setValue(null); this.frm.get('ToName')?.setValue(''); this.toSearch = ''; this.filteredToList = this.employeeList; }
+  onToTypeChange(): void { this.frm.get('ToID')?.setValue(null); this.frm.get('ToName')?.setValue(''); this.toSearch = ''; this.filteredToList = this.employeeList; this.selectedBranchCode = ''; }
   onToSearch(val: string): void { this.toSearch = val; const l = val.toLowerCase(); this.filteredToList = l ? this.employeeList.filter((e: any) => (e.EMP_NAME || '').toLowerCase().includes(l)) : this.employeeList; }
   onToBranchSelect(b: any): void { this.frm.get('ToID')?.setValue(null); this.frm.get('ToName')?.setValue(`${b.Code} - ${b.Name}`); }
+  /** Called via (selectionChange) on Branch mat-select — receives the branch Code value */
+  onToBranchSelectByCode(code: string): void {
+    if (!code) { this.frm.get('ToID')?.setValue(null); return; }
+    const branch = this.branchList.find(b => b.Code === code);
+    if (branch) {
+      this.frm.get('ToID')?.setValue(branch.ID ?? branch.BranchID ?? null);
+      this.frm.get('ToName')?.setValue(`${branch.Code} — ${branch.Name}`);
+    }
+  }
   onToEmployeeSelect(e: any): void { this.frm.get('ToID')?.setValue(e.EMP_ID); this.frm.get('ToName')?.setValue(e.EMP_NAME); }
 
   get toType(): string { return this.frm.get('ToType')?.value || ''; }
 
   openNewForm(): void {
-    this.buildForm(); this.currentAllocation = null;
+    this.buildForm(); this.currentAllocation = null; this.selectedBranchCode = '';
+    this.editMode = false; this.editID = 0;
     this.service.getTransferCodeAsset().subscribe({ next: d => this.transferNo = d.Code, error: () => {} });
     this.showForm = true;
   }
-  cancelForm(): void { this.showForm = false; }
+
+  openEditForm(row: any): void {
+    this.buildForm();
+    this.editMode = true;
+    this.editID   = row.ID;
+    this.transferNo = row.TransferNo;
+    this.selectedBranchCode = '';
+
+    // Patch read-only display fields
+    this.selectedAsset = this.assetList.find(a => a.ID === row.AssetID) || null;
+
+    this.frm.patchValue({
+      AssetID:        row.AssetID,
+      TransferDate:   new Date(row.TransferDate),
+      FromType:       row.FromType,
+      FromID:         null,
+      FromName:       row.FromName,
+      ToType:         row.ToType,
+      ToID:           null,
+      ToName:         row.ToName,
+      TransferReason: row.TransferReason,
+      Remarks:        row.Remarks
+    });
+
+    // Lock Asset, ToType, ToName — only TransferDate, Reason, Remarks editable
+    this.frm.get('AssetID')?.disable();
+    this.frm.get('ToType')?.disable();
+
+    // Set branch code for display if ToType is Branch
+    if (row.ToType === 'Branch' && row.ToName) {
+      // ToName stored as "CODE — Name", extract code
+      const code = row.ToName.split('—')[0]?.split(' —')[0]?.trim() ?? '';
+      this.selectedBranchCode = code;
+    }
+
+    this.currentAllocation = null;
+    this.showForm = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelForm(): void { this.showForm = false; this.editMode = false; this.editID = 0; }
 
   /** Open Asset Transfer PDF for the given row. Read-only. */
   onPrintPDF(row: any): void {
@@ -141,10 +196,25 @@ export class AssetTransferComponent implements OnInit, AfterViewInit {
     if (this.frm.invalid) { this.frm.markAllAsTouched(); return; }
     this.showLoadingSpinner = true;
     const raw = this.frm.getRawValue();
-    this.service.saveAssetTransfer({ ...raw, AssetID: +raw.AssetID, LastUpdatedBy: this.currentUser }).subscribe({
-      next: res => { this.showMessage(res?.message || 'Transfer saved.', 'success', 'Success Message'); this.showForm = false; this.loadList(); },
-      error: err => { this.showMessage(this.extractMsg(err, 'Unable to save transfer.'), 'error', 'Error Message'); this.hideLoadingSpinner(); }
-    });
+
+    if (this.editMode) {
+      const payload = {
+        ID:             this.editID,
+        TransferDate:   raw.TransferDate,
+        TransferReason: raw.TransferReason,
+        Remarks:        raw.Remarks,
+        LastUpdatedBy:  this.currentUser
+      };
+      this.service.updateAssetTransfer(payload).subscribe({
+        next: res => { this.showMessage(res?.message || 'Transfer updated.', 'success', 'Success Message'); this.showForm = false; this.editMode = false; this.editID = 0; this.loadList(); },
+        error: err => { this.showMessage(this.extractMsg(err, 'Unable to update transfer.'), 'error', 'Error Message'); this.hideLoadingSpinner(); }
+      });
+    } else {
+      this.service.saveAssetTransfer({ ...raw, AssetID: +raw.AssetID, LastUpdatedBy: this.currentUser }).subscribe({
+        next: res => { this.showMessage(res?.message || 'Transfer saved.', 'success', 'Success Message'); this.showForm = false; this.loadList(); },
+        error: err => { this.showMessage(this.extractMsg(err, 'Unable to save transfer.'), 'error', 'Error Message'); this.hideLoadingSpinner(); }
+      });
+    }
   }
 
   formatDate(v: any): string { if (!v) return '-'; return new Date(v).toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' }); }
@@ -158,7 +228,7 @@ export class AssetTransferComponent implements OnInit, AfterViewInit {
   // â”€â”€ Searchable dropdown helpers (Asset + Branch; Staff/Guard already have inline search) â”€â”€
   onAssetOpen(opened: boolean)  { if (opened) { this.assetSearch  = ''; this.filteredAssets   = [...this.assetList];  } }
   onBranchOpen(opened: boolean) { if (opened) { this.branchSearch = ''; this.filteredBranches = [...this.branchList]; } }
-  onAssetSearch(q: string)  { this.assetSearch  = q; const s = q.toLowerCase(); this.filteredAssets   = this.assetList.filter(a  => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s)); }
+  onAssetSearch(q: string)  { this.assetSearch  = q; const s = q.toLowerCase(); this.filteredAssets   = this.assetList.filter(a  => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s) || a.SerialNumber?.toLowerCase().includes(s)); }
   onBranchSearch(q: string) { this.branchSearch = q; const s = q.toLowerCase(); this.filteredBranches = this.branchList.filter(b => b.Name?.toLowerCase().includes(s) || b.Code?.toLowerCase().includes(s)); }
 }
 

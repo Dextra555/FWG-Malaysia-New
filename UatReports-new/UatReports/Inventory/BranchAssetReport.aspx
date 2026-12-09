@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" %>
+﻿﻿﻿﻿﻿﻿<%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
@@ -29,14 +29,20 @@
         string assetStatus   = (Request.QueryString["AssetStatus"]  ?? "ALL").Trim();
         string assetType     = (Request.QueryString["AssetType"]    ?? "ALL").Trim();
         string format        = (Request.QueryString["format"]       ?? "pdf").ToLower().Trim();
+        string assetIDStr   = (Request.QueryString["AssetID"]    ?? "0").Trim();
+        string startDateStr = (Request.QueryString["StartDate"]  ?? "").Trim();
+        string endDateStr   = (Request.QueryString["EndDate"]    ?? "").Trim();
 
         int branchID = 0; int.TryParse(branchStr, out branchID);
+        int assetID  = 0; int.TryParse(assetIDStr, out assetID);
+        DateTime? startDate = null; { DateTime tmp; if (DateTime.TryParse(startDateStr, out tmp)) startDate = tmp.Date; }
+        DateTime? endDate   = null; { DateTime tmp; if (DateTime.TryParse(endDateStr,   out tmp)) endDate   = tmp.Date; }
         if (string.IsNullOrWhiteSpace(assetStatus)) assetStatus = "ALL";
         if (string.IsNullOrWhiteSpace(assetType))   assetType   = "ALL";
 
         // ── 2. Execute stored procedure ───────────────────────────────────
         DataTable dt;
-        try   { dt = RunSP(branchID, assetStatus, assetType); }
+        try   { dt = RunSP(branchID, assetStatus, assetType, assetID, startDate, endDate); }
         catch (Exception ex)
         {
             LogErr("sp_BranchAssetReport", ex.Message);
@@ -54,6 +60,14 @@
         string stLabel   = assetStatus == "ALL" ? "All Statuses" : assetStatus;
         string typeLabel = assetType   == "ALL" ? "All Types"    : assetType;
         string asOf      = DateTime.Now.ToString("dd MMM yyyy");
+        // Maintenance extra filter labels
+        string dateLabel  = (startDate.HasValue || endDate.HasValue)
+            ? (startDate.HasValue ? startDate.Value.ToString("dd MMM yyyy") : "All") + " - " +
+              (endDate.HasValue   ? endDate.Value.ToString("dd MMM yyyy")   : "All")
+            : "All Dates";
+        string assetLabel = assetID > 0
+            ? (Lookup("SELECT Name FROM AssetMaster WHERE ID=@p", assetID.ToString()) ?? "Asset #" + assetID)
+            : "All Assets";
 
         // ── 4. Build PDF or Excel ─────────────────────────────────────────
         bool isMaintMode = (assetType == "Asset Maintenance");
@@ -63,7 +77,7 @@
         {
             byte[] xlsx;
             try   { xlsx = isDueMode   ? BuildDueListExcel(brName, stLabel, asOf, dt)
-                         : isMaintMode ? BuildMaintenanceExcel(brName, stLabel, asOf, dt)
+                         : isMaintMode ? BuildMaintenanceExcel(brName, stLabel, asOf, dateLabel, assetLabel, dt)
                                        : BuildExcel(brName, stLabel, typeLabel, asOf, dt); }
             catch (Exception ex)
             {
@@ -87,7 +101,7 @@
         // ── 4b. Build PDF ─────────────────────────────────────────────────
         byte[] pdf;
         try   { pdf = isDueMode   ? BuildDueListPdf(loginID, brName, stLabel, asOf, dt)
-                    : isMaintMode ? BuildMaintenancePdf(loginID, brName, stLabel, asOf, dt)
+                    : isMaintMode ? BuildMaintenancePdf(loginID, brName, stLabel, asOf, dateLabel, assetLabel, dt)
                                   : BuildPdf(loginID, brName, stLabel, typeLabel, asOf, dt); }
         catch (Exception ex)
         {
@@ -609,7 +623,7 @@
     // MAINTENANCE PDF BUILDER
     // ════════════════════════════════════════════════════════════════════════
     private byte[] BuildMaintenancePdf(string loginID, string brName, string stLabel,
-                                       string asOf, DataTable dt)
+                                       string asOf, string dateLabel, string assetLabel, DataTable dt)
     {
         BaseColor navy    = new BaseColor(0x1a, 0x3a, 0x5c);
         BaseColor amber   = new BaseColor(0xff, 0xa0, 0x00);
@@ -631,17 +645,18 @@
 
         var cols = new object[][] {
             new object[]{ "S.NO.",            "#",                   0.8f, true  },
-            new object[]{ "Asset Code",       "AssetCode",           1.5f, false },
-            new object[]{ "Asset Name",       "AssetName",           2.8f, false },
-            new object[]{ "Asset Type",       "AssetType",           1.5f, false },
-            new object[]{ "Maint. No",        "MaintenanceNo",       1.6f, false },
-            new object[]{ "Maint. Type",      "MaintenanceType",     1.6f, false },
-            new object[]{ "Start Date",       "StartDate",           1.4f, false },
-            new object[]{ "Completion Date",  "CompletionDate",      1.4f, false },
-            new object[]{ "Status",           "MaintenanceStatus",   1.4f, false },
-            new object[]{ "Vendor",           "VendorName",          2.0f, false },
-            new object[]{ "Cost (RM)",        "MaintenanceCost",     1.5f, true  },
-            new object[]{ "Problem",          "ProblemDescription",  2.5f, false },
+            new object[]{ "Asset Code",       "AssetCode",           1.4f, false },
+            new object[]{ "Asset Name",       "AssetName",           2.5f, false },
+            new object[]{ "Serial No",        "SerialNumber",        1.5f, false },
+            new object[]{ "Asset Type",       "AssetType",           1.4f, false },
+            new object[]{ "Maint. No",        "MaintenanceNo",       1.5f, false },
+            new object[]{ "Maint. Type",      "MaintenanceType",     1.5f, false },
+            new object[]{ "Start Date",       "StartDate",           1.3f, false },
+            new object[]{ "Completion Date",  "CompletionDate",      1.3f, false },
+            new object[]{ "Status",           "MaintenanceStatus",   1.3f, false },
+            new object[]{ "Vendor",           "VendorName",          1.9f, false },
+            new object[]{ "Cost (RM)",        "MaintenanceCost",     1.4f, true  },
+            new object[]{ "Problem",          "ProblemDescription",  2.2f, false },
         };
 
         float[] widths = new float[cols.Length];
@@ -686,10 +701,14 @@
             var ft = new PdfPTable(4) { WidthPercentage = 100f, SpacingAfter = 8f };
             ft.DefaultCell.Border = Rectangle.NO_BORDER;
             string[][] fp = {
-                new[]{ "Branch:",     brName  },
-                new[]{ "Status:",     stLabel },
-                new[]{ "As Of:",      asOf    },
-                new[]{ "Print Date:", DateTime.Now.ToString("dd MMM yyyy hh:mm tt") }
+                new[]{ "Branch:",     brName     },
+                new[]{ "Status:",     stLabel    },
+                new[]{ "As Of:",      asOf       },
+                new[]{ "Print Date:", DateTime.Now.ToString("dd MMM yyyy hh:mm tt") },
+                new[]{ "Date Range:", dateLabel   },
+                new[]{ "Asset:",      assetLabel  },
+                new[]{ "",            ""         },
+                new[]{ "",            ""         }
             };
             foreach (var f in fp) {
                 var ph = new Phrase(); ph.Add(new Chunk(f[0] + " ", fFilterB)); ph.Add(new Chunk(f[1], fFilter));
@@ -798,18 +817,23 @@
         //          Road Tax Date | RT Days | Insurance Date | Ins Days |
         //          Service Due | Svc Days | Warranty | War Days
         var cols = new object[][] {
-            new object[]{ "Asset Code",    "AssetCode",          1.4f, false },
-            new object[]{ "Asset Name",    "AssetName",          2.6f, false },
-            new object[]{ "Type",          "AssetType",          1.3f, false },
-            new object[]{ "Status",        "AssetStatus",        1.3f, false },
-            new object[]{ "Road Tax Date", "RoadTaxRenewalDate", 1.5f, false },
-            new object[]{ "RT Days",       "RoadTaxDaysLeft",    1.0f, true  },
-            new object[]{ "Insurance Date","InsuranceRenewalDate",1.5f, false },
-            new object[]{ "Ins Days",      "InsuranceDaysLeft",  1.0f, true  },
-            new object[]{ "Service Due",   "ServiceDueDate",     1.5f, false },
-            new object[]{ "Svc Days",      "ServiceDaysLeft",    1.0f, true  },
-            new object[]{ "Warranty Date", "WarrantyExpiryDate", 1.5f, false },
-            new object[]{ "War Days",      "WarrantyDaysLeft",   1.0f, true  },
+            new object[]{ "Serial No",          "SerialNumber",           1.5f, false },
+            new object[]{ "Asset Code",         "AssetCode",              1.3f, false },
+            new object[]{ "Asset Name",         "AssetName",              2.2f, false },
+            new object[]{ "Type",               "AssetType",              1.1f, false },
+            new object[]{ "Status",             "AssetStatus",            1.1f, false },
+            new object[]{ "Road Tax Date",      "RoadTaxRenewalDate",     1.3f, false },
+            new object[]{ "RT Days",            "RoadTaxDaysLeft",        0.9f, true  },
+            new object[]{ "Insurance Date",     "InsuranceRenewalDate",   1.3f, false },
+            new object[]{ "Ins Days",           "InsuranceDaysLeft",      0.9f, true  },
+            new object[]{ "Service Due",        "ServiceDueDate",         1.3f, false },
+            new object[]{ "Svc Days",           "ServiceDaysLeft",        0.9f, true  },
+            new object[]{ "Warranty Date",      "WarrantyExpiryDate",     1.3f, false },
+            new object[]{ "War Days",           "WarrantyDaysLeft",       0.9f, true  },
+            new object[]{ "Puspakom Insp.",     "PuspakomInspectionDate", 1.3f, false },
+            new object[]{ "Pusk Days",          "PuspakomDaysLeft",       0.9f, true  },
+            new object[]{ "SPAD License",       "SPADLicenseRenewalDate", 1.3f, false },
+            new object[]{ "SPAD Days",          "SPADDaysLeft",           0.9f, true  },
         };
 
         float[] widths = new float[cols.Length];
@@ -911,7 +935,8 @@
                 // Row background = worst due status
                 int?[] daysArr = new int?[] {
                     GetNullInt(dr, "RoadTaxDaysLeft"), GetNullInt(dr, "InsuranceDaysLeft"),
-                    GetNullInt(dr, "ServiceDaysLeft"), GetNullInt(dr, "WarrantyDaysLeft")
+                    GetNullInt(dr, "ServiceDaysLeft"), GetNullInt(dr, "WarrantyDaysLeft"),
+                    GetNullInt(dr, "PuspakomDaysLeft"), GetNullInt(dr, "SPADDaysLeft")
                 };
                 int? minDays = null;
                 foreach (var d in daysArr) if (d.HasValue && (!minDays.HasValue || d.Value < minDays.Value)) minDays = d;
@@ -954,11 +979,13 @@
     // ════════════════════════════════════════════════════════════════════════
     private byte[] BuildDueListExcel(string brName, string stLabel, string asOf, DataTable dt)
     {
-        string[] headers = { "Branch", "Asset Code", "Asset Name", "Asset Type", "Status",
+        string[] headers = { "Branch", "Serial No", "Asset Code", "Asset Name", "Asset Type", "Status",
                              "Road Tax Date", "RT Days Left",
                              "Insurance Date", "Ins Days Left",
                              "Service Due Date", "Svc Days Left",
-                             "Warranty Date", "War Days Left" };
+                             "Warranty Date", "War Days Left",
+                             "Puspakom Inspection", "Pusk Days Left",
+                             "SPAD License Renewal", "SPAD Days Left" };
         int span = headers.Length;
         var sb = new System.Text.StringBuilder();
 
@@ -988,7 +1015,8 @@
             ri++;
             int?[] daysArr = new int?[] {
                 GetNullInt(dr,"RoadTaxDaysLeft"), GetNullInt(dr,"InsuranceDaysLeft"),
-                GetNullInt(dr,"ServiceDaysLeft"), GetNullInt(dr,"WarrantyDaysLeft")
+                GetNullInt(dr,"ServiceDaysLeft"), GetNullInt(dr,"WarrantyDaysLeft"),
+                GetNullInt(dr,"PuspakomDaysLeft"), GetNullInt(dr,"SPADDaysLeft")
             };
             int? minDays = null;
             foreach (var d in daysArr) if (d.HasValue && (!minDays.HasValue || d.Value < minDays.Value)) minDays = d;
@@ -998,6 +1026,7 @@
 
             sb.AppendLine("<tr>");
             sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"BranchName")));
+            sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"SerialNumber")));
             sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"AssetCode")));
             sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"AssetName")));
             sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"AssetType")));
@@ -1010,6 +1039,10 @@
             sb.AppendFormat("<td class=\"tn {0}\">{1}</td>", rowCls, FmtDays(GetNullInt(dr,"ServiceDaysLeft")));
             sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"WarrantyExpiryDate")));
             sb.AppendFormat("<td class=\"tn {0}\">{1}</td>", rowCls, FmtDays(GetNullInt(dr,"WarrantyDaysLeft")));
+            sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"PuspakomInspectionDate")));
+            sb.AppendFormat("<td class=\"tn {0}\">{1}</td>", rowCls, FmtDays(GetNullInt(dr,"PuspakomDaysLeft")));
+            sb.AppendFormat("<td class=\"td {0}\">{1}</td>", rowCls, H(GetStr(dr,"SPADLicenseRenewalDate")));
+            sb.AppendFormat("<td class=\"tn {0}\">{1}</td>", rowCls, FmtDays(GetNullInt(dr,"SPADDaysLeft")));
             sb.AppendLine("</tr>");
         }
 
@@ -1022,9 +1055,9 @@
     // ════════════════════════════════════════════════════════════════════════
     // MAINTENANCE EXCEL BUILDER
     // ════════════════════════════════════════════════════════════════════════
-    private byte[] BuildMaintenanceExcel(string brName, string stLabel, string asOf, DataTable dt)
+    private byte[] BuildMaintenanceExcel(string brName, string stLabel, string asOf, string dateLabel, string assetLabel, DataTable dt)
     {
-        string[] headers = { "S.NO.", "Branch", "Asset Code", "Asset Name", "Asset Type",
+        string[] headers = { "S.NO.", "Branch", "Asset Code", "Asset Name", "Serial No", "Asset Type",
                              "Maint. No", "Maint. Type", "Start Date", "Completion Date",
                              "Status", "Vendor", "Cost (RM)", "Problem Description" };
         int span = headers.Length;
@@ -1046,6 +1079,7 @@
         sb.AppendFormat("<tr><td colspan=\"{0}\" style=\"padding:2px;\"></td></tr>\n", span);
         sb.AppendFormat("<tr><td colspan=\"{0}\"><span class=\"fl\">Branch:</span> <span class=\"fv\">{1}</span>&nbsp;&nbsp;&nbsp;<span class=\"fl\">Status:</span> <span class=\"fv\">{2}</span>&nbsp;&nbsp;&nbsp;<span class=\"fl\">As Of:</span> <span class=\"fv\">{3}</span>&nbsp;&nbsp;&nbsp;<span class=\"fl\">Print Date:</span> <span class=\"fv\">{4}</span></td></tr>\n",
             span, H(brName), H(stLabel), H(asOf), DateTime.Now.ToString("dd MMM yyyy hh:mm tt"));
+        sb.AppendFormat("<tr><td colspan=\"{0}\"><span class=\"fl\">Date Range:</span> <span class=\"fv\">{1}</span>&nbsp;&nbsp;&nbsp;<span class=\"fl\">Asset:</span> <span class=\"fv\">{2}</span></td></tr>\n", span, H(dateLabel), H(assetLabel));
         sb.AppendFormat("<tr><td colspan=\"{0}\" style=\"padding:3px;\"></td></tr>\n", span);
 
         sb.AppendLine("<tr>"); foreach (var h in headers) sb.AppendFormat("<td class=\"th\">{0}</td>", H(h)); sb.AppendLine("</tr>");
@@ -1062,6 +1096,7 @@
             sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "BranchName")));
             sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "AssetCode")));
             sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "AssetName")));
+            sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "SerialNumber")));
             sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "AssetType")));
             sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "MaintenanceNo")));
             sb.AppendFormat("<td class=\"td{0}\">{1}</td>",  alt, H(GetStr(dr, "MaintenanceType")));
@@ -1088,7 +1123,8 @@
     // DATA ACCESS
     // ════════════════════════════════════════════════════════════════════════
 
-    private DataTable RunSP(int branchID, string assetStatus, string assetType)
+    private DataTable RunSP(int branchID, string assetStatus, string assetType,
+                             int assetID = 0, DateTime? startDate = null, DateTime? endDate = null)
     {
         var dt = new DataTable();
         using (var conn = new SqlConnection(ConnStr()))
@@ -1099,6 +1135,9 @@
             cmd.Parameters.AddWithValue("@BranchID",    branchID);
             cmd.Parameters.AddWithValue("@AssetStatus", assetStatus ?? "ALL");
             cmd.Parameters.AddWithValue("@AssetType",   assetType   ?? "ALL");
+            cmd.Parameters.AddWithValue("@AssetID",     assetID);
+            cmd.Parameters.AddWithValue("@StartDate",   startDate.HasValue ? (object)startDate.Value : DBNull.Value);
+            cmd.Parameters.AddWithValue("@EndDate",     endDate.HasValue   ? (object)endDate.Value   : DBNull.Value);
             conn.Open();
             new SqlDataAdapter(cmd).Fill(dt);
         }

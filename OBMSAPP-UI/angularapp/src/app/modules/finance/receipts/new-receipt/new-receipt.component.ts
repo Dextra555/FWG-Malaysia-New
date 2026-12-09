@@ -372,22 +372,19 @@ export class NewReceiptComponent implements OnInit {
         this.rowCheckedState = [];
         this.invoiceList = [];
 
+        // API-ல இருந்து வரும் data already unique-ஆ இருக்கும் (DISTINCT + GROUP BY செஞ்சாச்சு)
+        // So directly push all items — no need to check duplicates
         d.forEach((item: any) => {
           item['InvoiceDate'] = this.returnDate(item['InvoiceDate']);
           item['Balance'] =
             Number((Number(item['InvoiceAmount']) - Number(item['PaidAmount'])).toFixed(2));
 
-          const exists = this.invoiceList.some(
-            (existing: any) =>
-              existing.InvoiceNo?.toString().trim() ===
-              item.InvoiceNo?.toString().trim()
-          );
+          // If this invoice was already in the receipt being edited (ID > 0, ReceiptID matches),
+          // mark it as checked. Otherwise unchecked for new invoices.
+          const isExisting = (item.ID > 0 && item.ReceiptID === this.receiptID);
 
-          this.addBranchAmount(item, exists);
-
-          if (!exists) {
-            this.invoiceList.push(item);
-          }
+          this.addBranchAmount(item, isExisting);
+          this.invoiceList.push(item);
         });
       });
   }

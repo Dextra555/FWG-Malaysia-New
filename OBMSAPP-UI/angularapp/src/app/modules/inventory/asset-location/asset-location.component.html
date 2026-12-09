@@ -1,4 +1,4 @@
-<!-- Page Header -->
+﻿<!-- Page Header -->
 <div class="wlt-c-furg-content-header">
   <div class="container-fluid">
     <div class="row mb-2">
@@ -137,7 +137,11 @@
               <small class="text-muted d-block">Asset</small>
               <strong>{{selectedAsset.AssetCode}} — {{selectedAsset.Name}}</strong>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2" *ngIf="selectedAsset?.SerialNumber">
+              <small class="text-muted d-block">Serial No</small>
+              <strong style="color:#4D1220">{{selectedAsset.SerialNumber}}</strong>
+            </div>
+            <div class="col-6 col-md-2">
               <small class="text-muted d-block">Allocated To</small>
               <span>{{selectedAsset.CurrentAllocatedTo || '—'}}</span>
             </div>
@@ -147,7 +151,7 @@
                 {{selectedAsset.CurrentLocation || 'Not set'}}
               </span>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
               <small class="text-muted d-block">Location Status</small>
               <span class="badge" [ngClass]="locationStatusBadge(selectedAsset.LocationStatus)">
                 {{locationStatusLabel(selectedAsset.LocationStatus)}}
@@ -172,7 +176,7 @@
             <mat-select formControlName="AssetID" (selectionChange)="onAssetChange($event.value)">
               <mat-option [value]="0">-- Select Asset --</mat-option>
               <mat-option *ngFor="let a of assetList" [value]="a.ID">
-                {{a.AssetCode}} — {{a.Name}}
+                {{a.AssetCode}} — {{a.Name}}{{ a.SerialNumber ? ' (SN: ' + a.SerialNumber + ')' : '' }}
               </mat-option>
             </mat-select>
             <mat-error>Please select an asset.</mat-error>

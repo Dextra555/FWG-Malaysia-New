@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { environment } from '../../../../../environments/environment';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -40,10 +40,10 @@ export class LowStockReportComponent implements OnInit {
     this.url += this.currentUrl;
     this.url += 'LoginID=' + this.currentUser;
 
-    // No date filter â€” current snapshot only
+    // No date filter — current snapshot only
     this.frm = this.fb.group({
-      WarehouseID: ['0'],   // optional â€” 0 = All
-      CategoryID:  ['0'],   // optional â€” 0 = All
+      WarehouseID: ['0'],   // optional — 0 = All
+      CategoryID:  ['0'],   // optional — 0 = All
     });
 
     this.userAccessModel = {
@@ -80,7 +80,7 @@ export class LowStockReportComponent implements OnInit {
             });
 
             // Load category dropdown
-            this.service.getCategories().subscribe((d: any) => {
+            this.service.getCategoryByCat('P').subscribe((d: any) => {
               this.categoryList = d || [];
             });
 

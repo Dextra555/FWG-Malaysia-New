@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" %>
+<%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
@@ -7,24 +7,24 @@
 <%@ Import Namespace="System.IO" %>
 <script runat="server">
 
-    // ════════════════════════════════════════════════════════════════════════
+    // ------------------------------------------------------------------------
     // OBMS Stock Adjustment PDF Report
-    // Pattern: identical to StockIssueReport.aspx — all inline,
+    // Pattern: identical to StockIssueReport.aspx � all inline,
     //          no code-behind, iTextSharp 5.5.13.x from bin/.
     //
     // URL: StockAdjustmentReport.aspx?LoginID=<user>&AdjustmentID=<id>
     //
     // Calls sp_Report_StockAdjustment (Migration 24):
-    //   Single result set — StockAdjustment is a single-line entity
+    //   Single result set � StockAdjustment is a single-line entity
     //   (one item per adjustment, no detail table).
     //
     // Read-only: does NOT modify StockLedger, ADJ_PLUS/ADJ_MINUS
     // entries, stock balances, or any other record.
-    // ════════════════════════════════════════════════════════════════════════
+    // ------------------------------------------------------------------------
 
     protected void Page_Load(object sender, EventArgs e)
     {
-        // ── 1. Read + validate query-string ──────────────────────────────
+        // -- 1. Read + validate query-string ------------------------------
         string loginID      = (Request.QueryString["LoginID"]      ?? "").Trim();
         string adjustmentIDStr = (Request.QueryString["AdjustmentID"] ?? "0").Trim();
 
@@ -32,7 +32,7 @@
         if (!int.TryParse(adjustmentIDStr, out adjustmentID) || adjustmentID <= 0)
         { SendError("Invalid or missing Stock Adjustment ID."); return; }
 
-        // ── 2. Execute stored procedure (single result set) ──────────────
+        // -- 2. Execute stored procedure (single result set) --------------
         DataTable dt = new DataTable();
         try
         {
@@ -56,7 +56,7 @@
         if (dt == null || dt.Rows.Count == 0)
         { SendError("Stock Adjustment not found or has been deleted."); return; }
 
-        // ── 3. Build PDF ──────────────────────────────────────────────────
+        // -- 3. Build PDF --------------------------------------------------
         byte[] pdf;
         try   { pdf = BuildPdf(loginID, dt.Rows[0]); }
         catch (Exception ex)
@@ -66,7 +66,7 @@
             return;
         }
 
-        // ── 4. Stream to browser ──────────────────────────────────────────
+        // -- 4. Stream to browser ------------------------------------------
         string adjustmentNo = dt.Rows[0]["AdjustmentNo"].ToString();
         Response.Clear();
         Response.Buffer      = false;
@@ -80,20 +80,20 @@
         Response.End();
     }
 
-    // ════════════════════════════════════════════════════════════════════════
+    // ------------------------------------------------------------------------
     // PDF BUILDER
-    // ════════════════════════════════════════════════════════════════════════
+    // ------------------------------------------------------------------------
 
     private byte[] BuildPdf(string loginID, DataRow dr)
     {
-        // ── Colours (OBMS palette — same as all other transaction reports) ─
+        // -- Colours (OBMS palette � same as all other transaction reports) -
         BaseColor navy     = new BaseColor(0x1a, 0x3a, 0x5c);
         BaseColor gold     = new BaseColor(0xD4, 0xA0, 0x17);
         BaseColor headerBg = new BaseColor(0x1a, 0x3a, 0x5c);
         BaseColor border   = new BaseColor(0xcc, 0xcc, 0xcc);
         BaseColor totalBg  = new BaseColor(0xe8, 0xf0, 0xfe);
 
-        // ── Fonts ─────────────────────────────────────────────────────────
+        // -- Fonts ---------------------------------------------------------
         Font fCoName  = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD,   navy);
         Font fCoReg   = new Font(Font.FontFamily.HELVETICA,  8f, Font.BOLD,   navy);
         Font fCoSub   = new Font(Font.FontFamily.HELVETICA,  8f, Font.NORMAL, BaseColor.DARK_GRAY);
@@ -109,22 +109,22 @@
 
         using (var ms = new MemoryStream())
         {
-            // A4 portrait — single-item adjustment fits nicely on portrait
+            // A4 portrait � single-item adjustment fits nicely on portrait
             var doc    = new Document(PageSize.A4, 30f, 30f, 35f, 35f);
             var writer = PdfWriter.GetInstance(doc, ms);
             writer.PageEvent = new FooterEvent(loginID, fFoot, navy);
             doc.Open();
 
-            // ── Company header (logo-left + text-right, gold separator) ──
+            // -- Company header (logo-left + text-right, gold separator) --
             AddCompanyHeader(doc, navy, fCoName, fCoReg, fCoSub);
             doc.Add(new Chunk(
                 new iTextSharp.text.pdf.draw.LineSeparator(2.5f, 100f, gold, Element.ALIGN_CENTER, -2f)));
             doc.Add(Spacer(6f));
 
-            // ── Report title ──────────────────────────────────────────────
+            // -- Report title ----------------------------------------------
             P(doc, "STOCK ADJUSTMENT", fTitle, Element.ALIGN_CENTER, 8f);
 
-            // ── Document header info (2-column grid) ──────────────────────
+            // -- Document header info (2-column grid) ----------------------
             var infoTbl = new PdfPTable(4) { WidthPercentage = 100f, SpacingAfter = 10f };
             infoTbl.SetWidths(new float[] { 2.2f, 4f, 2.2f, 4f });
             infoTbl.DefaultCell.Border = Rectangle.NO_BORDER;
@@ -139,8 +139,8 @@
             // Adjustment type with friendly label
             string adjType = Safe(dr, "AdjustmentType");
             string adjTypeLabel = "";
-            if (adjType == "PLUS")       adjTypeLabel = "▲ Plus (Stock Increase)";
-            else if (adjType == "MINUS") adjTypeLabel = "▼ Minus (Stock Decrease)";
+            if (adjType == "PLUS")       adjTypeLabel = "? Plus (Stock Increase)";
+            else if (adjType == "MINUS") adjTypeLabel = "? Minus (Stock Decrease)";
             else                         adjTypeLabel = adjType;
             AddInfoRow(infoTbl, "Adjustment Type", adjTypeLabel, fLabel, fValue);
             AddInfoRow(infoTbl, "Approved By",    SafeOrDash(dr, "ApprovedBy"), fLabel, fValue);
@@ -174,7 +174,7 @@
                 new iTextSharp.text.pdf.draw.LineSeparator(0.5f, 100f, navy, Element.ALIGN_CENTER, -2f)));
             doc.Add(Spacer(4f));
 
-            // ── Item table (single row — StockAdjustment is one-item) ─────
+            // -- Item table (single row � StockAdjustment is one-item) -----
             P(doc, "Adjusted Item", new Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, navy),
               Element.ALIGN_LEFT, 4f);
 
@@ -237,7 +237,7 @@
 
             doc.Add(tbl);
 
-            // ── Reason section ─────────────────────────────────────────────
+            // -- Reason section ---------------------------------------------
             string reason = Safe(dr, "Reason");
             if (!string.IsNullOrWhiteSpace(reason))
             {
@@ -249,7 +249,7 @@
                 doc.Add(reasonPara);
             }
 
-            // ── Signature section ─────────────────────────────────────────
+            // -- Signature section -----------------------------------------
             AddSignatureRow(doc, fSigLbl,
                 "Prepared By",  SafeOrDash(dr, "PreparedBy"),
                 "Approved By",  SafeOrDash(dr, "ApprovedBy"));
@@ -259,9 +259,9 @@
         }
     }
 
-    // ════════════════════════════════════════════════════════════════════════
+    // ------------------------------------------------------------------------
     // SHARED HELPERS  (same pattern as StockIssueReport.aspx / IssueReturnReport.aspx)
-    // ════════════════════════════════════════════════════════════════════════
+    // ------------------------------------------------------------------------
 
     private void AddCompanyHeader(Document doc, BaseColor navy, Font fCoName, Font fCoReg, Font fCoSub)
     {
@@ -345,14 +345,17 @@
         {
             var ph = new Phrase();
             ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
-            ph.Add(new Chunk("_______________________\n", fLbl));
-            ph.Add(new Chunk(pair[1], fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
             sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
         }
         doc.Add(sigTbl);
     }
 
-    // ── Utility helpers ───────────────────────────────────────────────────
+    // -- Utility helpers ---------------------------------------------------
 
     private static string ConnStr()
     {
@@ -425,7 +428,7 @@ private static string CleanUnicode(string s){if(string.IsNullOrEmpty(s))return s
         catch { }
     }
 
-    // ── Page footer event (page number + generated-by) ────────────────────
+    // -- Page footer event (page number + generated-by) --------------------
     private class FooterEvent : PdfPageEventHelper
     {
         private readonly string    _user;

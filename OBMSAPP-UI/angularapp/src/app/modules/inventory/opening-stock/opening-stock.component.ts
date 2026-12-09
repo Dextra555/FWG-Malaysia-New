@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 export interface IOpeningStock {
   ID: number;
@@ -77,7 +78,7 @@ export class OpeningStockComponent implements OnInit, AfterViewInit {
   pageSizeOptions: number[] = [];
   filterValue = '';
 
-  // â”€â”€ Import state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Import state ──────────────────────────────────────────────────────────
   showImportPanel   = false;
   importRows:       ImportRow[] = [];
   importFileName    = '';
@@ -148,7 +149,13 @@ export class OpeningStockComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(event: Event): void {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/OpeningStockReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&StockID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(event: Event): void {
     const v = (event.target as HTMLInputElement).value;
     this.filterValue = v;
     this.dataSource.filter = v.trim().toLowerCase();
@@ -173,7 +180,7 @@ export class OpeningStockComponent implements OnInit, AfterViewInit {
     });
   }
 
-  // â”€â”€ Excel Import â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Excel Import ──────────────────────────────────────────────────────────
 
   downloadTemplate(): void {
     // Build CSV template
@@ -350,7 +357,7 @@ export class OpeningStockComponent implements OnInit, AfterViewInit {
   get pendingRowCount(): number  { return this.importRows.filter(r => r.status === 'pending').length; }
   get errorRowCount(): number    { return this.importRows.filter(r => r.status === 'error').length; }
 
-  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Helpers ───────────────────────────────────────────────────────────────
 
   formatDate(dateVal: any): string {
     if (!dateVal) return '';
@@ -377,4 +384,3 @@ export class OpeningStockComponent implements OnInit, AfterViewInit {
 
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 }
-

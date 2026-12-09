@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -12,6 +12,7 @@ import { MastermoduleService } from 'src/app/service/mastermodule.service';
 import { DialogConfirmationComponent } from 'src/app/components/dialog-confirmation/dialog-confirmation.component';
 import Swal from "sweetalert2";
 import { Router } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 export interface IItem {
   ID: number;
@@ -134,7 +135,13 @@ export class ItemMasterComponent implements AfterViewInit {
     );
   }
 
-  applyFilter(event: Event) {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/ItemMasterReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&ItemID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
   }
@@ -204,4 +211,3 @@ export class ItemMasterComponent implements AfterViewInit {
     this.showLoadingSpinner = false;
   }
 }
-

@@ -5313,6 +5313,9 @@ namespace OBMS.WebAPI.Repositories.Implementation
                     // ── Vehicle-specific ──────────────────────────────────────
                     RoadTaxRenewalDate       = a.RoadTaxRenewalDate,
                     InsuranceRenewalDate     = a.InsuranceRenewalDate,
+                    PuspakomInspectionDate   = a.PuspakomInspectionDate,
+                    SPADLicenseRenewalDate   = a.SPADLicenseRenewalDate,
+                    Mileage                  = a.Mileage,
                     // ── Office-specific ───────────────────────────────────────
                     ServiceLastDate          = a.ServiceLastDate
                 }
@@ -5384,6 +5387,9 @@ namespace OBMS.WebAPI.Repositories.Implementation
                     // ── Vehicle-specific ──────────────────────────────────────
                     RoadTaxRenewalDate       = a.RoadTaxRenewalDate,
                     InsuranceRenewalDate     = a.InsuranceRenewalDate,
+                    PuspakomInspectionDate   = a.PuspakomInspectionDate,
+                    SPADLicenseRenewalDate   = a.SPADLicenseRenewalDate,
+                    Mileage                  = a.Mileage,
                     // ── Office-specific ───────────────────────────────────────
                     ServiceLastDate          = a.ServiceLastDate
                 }
@@ -5627,6 +5633,9 @@ namespace OBMS.WebAPI.Repositories.Implementation
                     }
                     asset.RoadTaxRenewalDate    = isVehicle ? dto.RoadTaxRenewalDate    : null;
                     asset.InsuranceRenewalDate  = isVehicle ? dto.InsuranceRenewalDate  : null;
+                    asset.PuspakomInspectionDate = isVehicle ? dto.PuspakomInspectionDate : null;
+                    asset.SPADLicenseRenewalDate = isVehicle ? dto.SPADLicenseRenewalDate : null;
+                    asset.Mileage               = isVehicle ? dto.Mileage               : null;
 
                     // ── Office-specific fields ────────────────────────────────
                     bool isOffice = false;
@@ -5782,20 +5791,54 @@ namespace OBMS.WebAPI.Repositories.Implementation
                         await _oBMSDbContext.SaveChangesAsync();
                     }
 
-                    // ── FULL payment: create one CreditorInvoice row ──────────
+                    // ── FULL payment: create or update one CreditorInvoice row ──
                     // So it appears in Finance → Payment → Purchase category.
-                    // Only create when: FULL term AND no existing CI row for this asset.
+                    // Balance = PurchaseAmount - DepositAmount.
+                    // If balance = 0 (fully deposited), soft-delete the CI so it
+                    // disappears from vwPaymentDue.
                     bool isFull = string.Equals(asset.PaymentTermType, "FULL", StringComparison.OrdinalIgnoreCase);
                     if (isFull && asset.SupplierID.HasValue && asset.PurchaseAmount > 0)
                     {
-                        bool hasExistingCI = await _oBMSDbContext.CreditorInvoices
-                            .AnyAsync(ci => ci.InvoiceType == "A"
-                                        && ci.RecID == asset.ID
-                                        && ci.IsDeleted == false);
-                        if (!hasExistingCI)
+                        decimal fullBalance = (decimal)(asset.PurchaseAmount ?? 0)
+                                             - (asset.DepositAmount ?? 0);
+                        if (fullBalance < 0) fullBalance = 0;
+
+                        var existingCI = await _oBMSDbContext.CreditorInvoices
+                            .FirstOrDefaultAsync(ci => ci.InvoiceType == "A"
+                                                    && ci.RecID == asset.ID
+                                                    && ci.IsDeleted == false);
+
+                        if (existingCI != null)
                         {
+                            // Check if this CI has already been paid (linked to any BranchPaymentDetails)
+                            bool ciHasPayment = await _oBMSDbContext.BranchPaymentDetails
+                                .AnyAsync(bpd => bpd.InvoiceID == (decimal)existingCI.ID
+                                              && bpd.IsDeleted != true);
+
+                            if (!ciHasPayment)
+                            {
+                                if (fullBalance <= 0)
+                                {
+                                    // Deposit covers full amount → soft-delete CI so it
+                                    // disappears from vwPaymentDue
+                                    existingCI.IsDeleted     = true;
+                                    existingCI.LASTUPDATE    = DateTime.Now;
+                                    existingCI.LastUpdatedBy = dto.LastUpdatedBy ?? "";
+                                }
+                                else
+                                {
+                                    // Update CI Total to reflect new balance
+                                    existingCI.Total         = fullBalance;
+                                    existingCI.LASTUPDATE    = DateTime.Now;
+                                    existingCI.LastUpdatedBy = dto.LastUpdatedBy ?? "";
+                                }
+                                await _oBMSDbContext.SaveChangesAsync();
+                            }
+                        }
+                        else if (fullBalance > 0)
+                        {
+                            // No existing CI and balance > 0 → create new
                             string branchCodeFull = asset.Branch ?? "";
-                            decimal fullAmt = (decimal)(asset.PurchaseAmount ?? 0);
                             DateTime purchaseDate = asset.PurchaseDate ?? DateTime.Today;
 
                             var ci = new CreditorInvoice
@@ -5808,7 +5851,7 @@ namespace OBMS.WebAPI.Repositories.Implementation
                                                     : asset.SupplierInvoiceNo,
                                 InvoiceType   = "A",
                                 InvoiceDate   = purchaseDate,
-                                Total         = fullAmt,
+                                Total         = fullBalance,
                                 PaymentDate   = purchaseDate,
                                 LASTUPDATE    = DateTime.Now,
                                 LastUpdatedBy = dto.LastUpdatedBy ?? "",
@@ -6374,6 +6417,24 @@ namespace OBMS.WebAPI.Repositories.Implementation
             return (true, $"Asset {asset.AssetCode} allocated successfully as {allocNo}.", saved);
         }
 
+        public async Task<(bool Success, string Message)> UpdateAssetAllocation(AssetAllocationRequestDto dto)
+        {
+            var alloc = await _oBMSDbContext.AssetAllocations.FindAsync(dto.ID);
+            if (alloc == null) return (false, "Allocation record not found.");
+            if (!alloc.IsActive) return (false, "Cannot edit a closed allocation.");
+
+            alloc.AllocatedToType = dto.AllocatedToType;
+            alloc.AllocatedToID   = dto.AllocatedToID;
+            alloc.AllocatedToName = dto.AllocatedToName;
+            alloc.BranchCode      = dto.BranchCode;
+            alloc.Remarks         = dto.Remarks;
+            alloc.LASTUPDATE      = DateTime.Now;
+            alloc.LastUpdatedBy   = dto.LastUpdatedBy;
+
+            await _oBMSDbContext.SaveChangesAsync();
+            return (true, "Allocation updated successfully.");
+        }
+
         public async Task<(bool Success, string Message)> CancelAssetAllocation(int id, string currentUser)
         {
             var alloc = await _oBMSDbContext.AssetAllocations.FindAsync(id);
@@ -6547,6 +6608,21 @@ namespace OBMS.WebAPI.Repositories.Implementation
             });
 
             return (true, $"Asset transfer {transferNo} saved successfully.", saved);
+        }
+
+        public async Task<(bool Success, string Message)> UpdateAssetTransfer(AssetTransferRequestDto dto)
+        {
+            var transfer = await _oBMSDbContext.AssetTransfers.FindAsync(dto.ID);
+            if (transfer == null) return (false, "Transfer record not found.");
+
+            transfer.TransferDate   = dto.TransferDate;
+            transfer.TransferReason = dto.TransferReason;
+            transfer.Remarks        = dto.Remarks;
+            transfer.LASTUPDATE     = DateTime.Now;
+            transfer.LastUpdatedBy  = dto.LastUpdatedBy;
+
+            await _oBMSDbContext.SaveChangesAsync();
+            return (true, $"Asset transfer {transfer.TransferNo} updated successfully.");
         }
 
         // ────────────────────────────────────────────────────────────────────
@@ -8490,12 +8566,13 @@ namespace OBMS.WebAPI.Repositories.Implementation
                 {
                     dto.AssetExpiryAlerts.Add(new AssetExpiryAlertDto
                     {
-                        AssetID    = reader.GetInt32(reader.GetOrdinal("AssetID")),
-                        AssetCode  = reader.IsDBNull(reader.GetOrdinal("AssetCode"))  ? "" : reader.GetString(reader.GetOrdinal("AssetCode")),
-                        AssetName  = reader.IsDBNull(reader.GetOrdinal("AssetName"))  ? "" : reader.GetString(reader.GetOrdinal("AssetName")),
-                        ExpiryType = reader.IsDBNull(reader.GetOrdinal("ExpiryType")) ? "" : reader.GetString(reader.GetOrdinal("ExpiryType")),
-                        ExpiryDate = reader.GetDateTime(reader.GetOrdinal("ExpiryDate")),
-                        DaysLeft   = reader.IsDBNull(reader.GetOrdinal("DaysLeft"))   ? 0  : reader.GetInt32(reader.GetOrdinal("DaysLeft"))
+                        AssetID      = reader.GetInt32(reader.GetOrdinal("AssetID")),
+                        AssetCode    = reader.IsDBNull(reader.GetOrdinal("AssetCode"))    ? "" : reader.GetString(reader.GetOrdinal("AssetCode")),
+                        AssetName    = reader.IsDBNull(reader.GetOrdinal("AssetName"))    ? "" : reader.GetString(reader.GetOrdinal("AssetName")),
+                        SerialNumber = reader.IsDBNull(reader.GetOrdinal("SerialNumber")) ? "" : reader.GetString(reader.GetOrdinal("SerialNumber")),
+                        ExpiryType   = reader.IsDBNull(reader.GetOrdinal("ExpiryType"))   ? "" : reader.GetString(reader.GetOrdinal("ExpiryType")),
+                        ExpiryDate   = reader.GetDateTime(reader.GetOrdinal("ExpiryDate")),
+                        DaysLeft     = reader.IsDBNull(reader.GetOrdinal("DaysLeft"))     ? 0  : reader.GetInt32(reader.GetOrdinal("DaysLeft"))
                     });
                 }
             }

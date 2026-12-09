@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
@@ -27,6 +27,7 @@ export class AssetDamageComponent implements OnInit, AfterViewInit {
   dataSource = new MatTableDataSource<any>([]);
   frm!: FormGroup;
   assetList: any[] = [];
+  selectedAsset: any = null;
   damageTypes = ['Physical', 'Water', 'Electrical', 'Fire', 'Other'];
   damageConditions = ['Repairable', 'Beyond_Repair'];
   damageNo = '';
@@ -113,8 +114,9 @@ export class AssetDamageComponent implements OnInit, AfterViewInit {
   }
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 
-  // â”€â”€ Searchable dropdown helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Searchable dropdown helpers ──────────────────────────────────────────
   onAssetOpen(opened: boolean) { if (opened) { this.assetSearch = ''; this.filteredAssets = [...this.assetList]; } }
-  onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.assetList.filter(a => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s)); }
+  onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.assetList.filter(a => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s) || a.SerialNumber?.toLowerCase().includes(s)); }
+  onAssetSelect(assetID: number): void { this.selectedAsset = this.assetList.find(a => a.ID === +assetID) || null; }
 }
 

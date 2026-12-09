@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-stock-issue',
@@ -50,9 +51,9 @@ export class StockIssueComponent implements OnInit, AfterViewInit {
     private service: InventoryService,
     private route: Router,
     private _dataService: DatasharingService,
-    private _masterService: MastermoduleService
-  ,
-    private titleService: Title) {
+    private _masterService: MastermoduleService,
+    private titleService: Title
+  ) {
     this.userAccessModel = { readAccess: false, updateAccess: false, deleteAccess: false, createAccess: false };
   }
 
@@ -100,6 +101,15 @@ export class StockIssueComponent implements OnInit, AfterViewInit {
     });
   }
 
+  onPrintPDF(row: any): void {
+    window.open(
+      environment.baseReportUrl + 'Inventory/StockIssueReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&IssueDocID=' + encodeURIComponent(row.ID),
+      '_blank'
+    );
+  }
+
   applyFilter(event: Event): void {
     this.filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = this.filterValue.trim().toLowerCase();
@@ -143,13 +153,19 @@ export class StockIssueComponent implements OnInit, AfterViewInit {
     return fallback;
   }
 
-  private showMessage(message: string, icon: 'success' | 'warning' | 'info' | 'error' = 'info',
-    title: 'Success Message' | 'Warning Message' | 'Error Message' = 'Success Message'): void {
-    Swal.fire({ toast: true, position: 'top', showConfirmButton: false, title, text: message, icon,
-      showCloseButton: false, timer: 5000, width: '600px', customClass: { popup: 'swal-top-offset' } });
+  private showMessage(
+    message: string,
+    icon: 'success' | 'warning' | 'info' | 'error' = 'info',
+    title: 'Success Message' | 'Warning Message' | 'Error Message' = 'Success Message'
+  ): void {
+    Swal.fire({
+      toast: true, position: 'top', showConfirmButton: false,
+      title, text: message, icon,
+      showCloseButton: false, timer: 5000, width: '600px',
+      customClass: { popup: 'swal-top-offset' }
+    });
     this.hideLoadingSpinner();
   }
 
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 }
-

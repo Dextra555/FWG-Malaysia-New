@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -12,6 +12,7 @@ import { InventoryService } from '../../../service/inventory.service';
 import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-stock-issue-return',
@@ -92,7 +93,14 @@ export class StockIssueReturnComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(event: Event): void {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/IssueReturnReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&IssueReturnID=' + encodeURIComponent(row.ID), '_blank');
+  }
+
+applyFilter(event: Event): void {
     this.filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = this.filterValue.trim().toLowerCase();
   }
@@ -116,4 +124,3 @@ export class StockIssueReturnComponent implements OnInit, AfterViewInit {
 
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 }
-

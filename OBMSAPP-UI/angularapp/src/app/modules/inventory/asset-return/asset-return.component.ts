@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
@@ -37,6 +37,7 @@ export class AssetReturnComponent implements OnInit, AfterViewInit {
   currentAlloc: any = null;
   returnNo = '';
   conditions = ['Good', 'Fair', 'Poor', 'Damaged'];
+  selectedAsset: any = null;
   // Search filter state
   assetSearch = ''; filteredAssets: any[] = [];
 
@@ -95,6 +96,7 @@ export class AssetReturnComponent implements OnInit, AfterViewInit {
 
   onAssetChange(assetID: number): void {
     this.currentAlloc = null;
+    this.selectedAsset = this.allocatedAssets.find((a: any) => a.AssetID === +assetID) || null;
     this.frm.get('AllocationID')?.setValue(0);
     if (!assetID || assetID === 0) return;
     const alloc = this.allocatedAssets.find((a: any) => a.AssetID === +assetID);
@@ -133,7 +135,7 @@ export class AssetReturnComponent implements OnInit, AfterViewInit {
   }
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 
-  // â”€â”€ Searchable dropdown helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Searchable dropdown helpers ──────────────────────────────────────────
   onAssetOpen(opened: boolean) { if (opened) { this.assetSearch = ''; this.filteredAssets = [...this.allocatedAssets]; } }
   onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.allocatedAssets.filter(a => a.AssetName?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s) || a.AllocatedToName?.toLowerCase().includes(s)); }
 }

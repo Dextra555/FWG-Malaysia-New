@@ -112,6 +112,15 @@ namespace OBMS.WebAPI.Models.Domain
         /// <summary>Insurance renewal date (only relevant when AssetType = Vehicle).</summary>
         public DateTime? InsuranceRenewalDate { get; set; }
 
+        /// <summary>Puspakom inspection date (only relevant when AssetType = Vehicle).</summary>
+        public DateTime? PuspakomInspectionDate { get; set; }
+
+        /// <summary>SPAD license renewal date (only relevant when AssetType = Vehicle).</summary>
+        public DateTime? SPADLicenseRenewalDate { get; set; }
+
+        /// <summary>Current mileage reading (km) — only relevant when AssetType = Vehicle.</summary>
+        public decimal? Mileage { get; set; }
+
         // ── Office-specific fields ────────────────────────────────────────────
         /// <summary>Service last date (only relevant when Category AssetType = Office).</summary>
         public DateTime? ServiceLastDate { get; set; }

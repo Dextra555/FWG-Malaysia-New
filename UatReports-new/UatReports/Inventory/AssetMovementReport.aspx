@@ -30,6 +30,7 @@
         string movementType  = (Request.QueryString["MovementType"]  ?? "ALL").Trim();
         string startDateStr  = (Request.QueryString["StartDate"]     ?? "").Trim();
         string endDateStr    = (Request.QueryString["EndDate"]       ?? "").Trim();
+        string branchIDStr   = (Request.QueryString["BranchID"]      ?? "0").Trim();
         string format        = (Request.QueryString["format"]        ?? "pdf").ToLower().Trim();
 
         // ── 2. Validate dates ─────────────────────────────────────────────
@@ -44,12 +45,13 @@
         if (startDate.Date > endDate.Date)
         { SendError("Start date must be before end date."); return; }
 
-        int assetID = 0; int.TryParse(assetIDStr, out assetID);
+        int assetID  = 0; int.TryParse(assetIDStr,  out assetID);
+        int branchID = 0; int.TryParse(branchIDStr, out branchID);
         if (string.IsNullOrWhiteSpace(movementType)) movementType = "ALL";
 
         // ── 3. Execute stored procedure ───────────────────────────────────
         DataTable dt;
-        try   { dt = RunSP(assetID, movementType, startDate, endDate); }
+        try   { dt = RunSP(assetID, movementType, startDate, endDate, branchID); }
         catch (Exception ex)
         {
             LogErr("sp_AssetMovementReport", ex.Message);
@@ -64,6 +66,9 @@
         string assetName  = assetID > 0
             ? (Lookup("SELECT Name FROM AssetMaster WHERE ID=@p", assetID.ToString()) ?? assetIDStr)
             : "All Assets";
+        string branchName = branchID > 0
+            ? (Lookup("SELECT Name FROM BranchMaster WHERE ID=@p", branchID.ToString()) ?? branchIDStr)
+            : "All Branches";
         string typeLabel  = movementType == "ALL"        ? "All Movements"
                           : movementType == "ALLOCATION" ? "Allocation"
                           : movementType == "TRANSFER"   ? "Transfer"
@@ -75,7 +80,7 @@
         if (format == "excel")
         {
             byte[] xlsx;
-            try   { xlsx = BuildExcel(assetName, typeLabel, period, dt); }
+            try   { xlsx = BuildExcel(assetName, typeLabel, branchName, period, dt); }
             catch (Exception ex)
             {
                 LogErr("BuildExcel", ex.Message);
@@ -97,7 +102,7 @@
 
         // ── 5b. Build PDF ─────────────────────────────────────────────────
         byte[] pdf;
-        try   { pdf = BuildPdf(loginID, assetName, typeLabel, period, dt); }
+        try   { pdf = BuildPdf(loginID, assetName, typeLabel, branchName, period, dt); }
         catch (Exception ex)
         {
             LogErr("BuildPdf", ex.Message);
@@ -121,7 +126,7 @@
     // ════════════════════════════════════════════════════════════════════════
 
     private byte[] BuildPdf(string loginID, string assetName, string typeLabel,
-                            string period, DataTable dt)
+                            string branchName, string period, DataTable dt)
     {
         // ── Colours ────────────────────────────────────────────────────────
         BaseColor navy     = new BaseColor(0x1a, 0x3a, 0x5c);
@@ -226,9 +231,10 @@
             ft.DefaultCell.Border = Rectangle.NO_BORDER;
             string[][] filterPairs = new string[][]
             {
-                new[]{ "Asset:",          assetName },
-                new[]{ "Movement Type:",  typeLabel },
-                new[]{ "Period:",         period    },
+                new[]{ "Asset:",          assetName  },
+                new[]{ "Branch:",         branchName },
+                new[]{ "Movement Type:",  typeLabel  },
+                new[]{ "Period:",         period     },
                 new[]{ "Total Records:",  dt.Rows.Count.ToString() }
             };
             foreach (var f in filterPairs)
@@ -342,7 +348,7 @@
     // EXCEL BUILDER
     // ════════════════════════════════════════════════════════════════════════
 
-    private byte[] BuildExcel(string assetName, string typeLabel, string period, DataTable dt)
+    private byte[] BuildExcel(string assetName, string typeLabel, string branchName, string period, DataTable dt)
     {
         var cols = new string[][]
         {
@@ -413,6 +419,7 @@
 
         sb.AppendFormat("<tr><td colspan=\"{0}\">", span);
         sb.AppendFormat("<span class=\"fl\">Asset: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",        H(assetName));
+        sb.AppendFormat("<span class=\"fl\">Branch: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",       H(branchName));
         sb.AppendFormat("<span class=\"fl\">Movement Type: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;", H(typeLabel));
         sb.AppendFormat("<span class=\"fl\">Period: </span><span class=\"fv\">{0}</span>",                          H(period));
         sb.AppendLine("</td></tr>");
@@ -479,7 +486,7 @@
     // DATA ACCESS
     // ════════════════════════════════════════════════════════════════════════
 
-    private DataTable RunSP(int assetID, string movementType, DateTime from, DateTime to)
+    private DataTable RunSP(int assetID, string movementType, DateTime from, DateTime to, int branchID)
     {
         var dt = new DataTable();
         using (var conn = new SqlConnection(ConnStr()))
@@ -491,6 +498,7 @@
             cmd.Parameters.AddWithValue("@MovementType", movementType ?? "ALL");
             cmd.Parameters.AddWithValue("@FromDate",     from.Date);
             cmd.Parameters.AddWithValue("@ToDate",       to.Date);
+            cmd.Parameters.AddWithValue("@BranchID",     branchID);
             conn.Open();
             new SqlDataAdapter(cmd).Fill(dt);
         }

@@ -9,8 +9,13 @@
       <div class="col-12 col-md-7">
         <h1 class="mb-0">Inventory Dashboard</h1>
       </div>
-      <div class="col-12 col-md-5 text-md-right">
-        <ol class="breadcrumb float-md-right mb-0">
+      <div class="col-12 col-md-5 text-md-right d-flex align-items-center justify-content-md-end gap-2">
+        <button mat-stroked-button color="primary" (click)="openUserManual()"
+          style="font-size:12px; padding:0 12px; height:34px; border-radius:6px;">
+          <mat-icon style="font-size:16px; height:16px; width:16px; margin-right:4px;">menu_book</mat-icon>
+          User Manual
+        </button>
+        <ol class="breadcrumb float-md-right mb-0 ml-2">
           <li class="breadcrumb-item"><a routerLink="/dashboard">Dashboard</a></li>
           <li class="breadcrumb-item active">Inventory Dashboard</li>
         </ol>
@@ -145,6 +150,7 @@
                 <tr>
                   <th>Asset Code</th>
                   <th>Asset Name</th>
+                  <th>Serial No</th>
                   <th>Expiry Type</th>
                   <th>Expiry Date</th>
                   <th class="text-center">Days Left</th>
@@ -155,9 +161,14 @@
                     [style.background]="a.DaysLeft <= 7 ? '#fce4ec' : a.DaysLeft <= 15 ? '#fff3e0' : '#fffde7'">
                   <td><a [routerLink]="['/inventory/asset-master/new-asset', a.AssetID]" style="cursor:pointer; color:#1565c0; text-decoration:underline; font-weight:600">{{a.AssetCode}}</a></td>
                   <td><strong>{{a.AssetName}}</strong></td>
+                  <td>{{a.SerialNumber || '—'}}</td>
                   <td>
                     <span class="inv-badge-low"
-                      [style.background]="a.ExpiryType === 'Road Tax' ? '#1565c0' : a.ExpiryType === 'Insurance' ? '#6a1b9a' : '#e65100'"
+                      [style.background]="a.ExpiryType === 'Road Tax' ? '#1565c0'
+                                        : a.ExpiryType === 'Insurance' ? '#6a1b9a'
+                                        : a.ExpiryType === 'Puspakom' ? '#2e7d32'
+                                        : a.ExpiryType === 'SPAD License' ? '#00695c'
+                                        : '#e65100'"
                       style="color:#fff; padding:2px 8px; border-radius:10px; font-size:11px">
                       {{a.ExpiryType}}
                     </span>

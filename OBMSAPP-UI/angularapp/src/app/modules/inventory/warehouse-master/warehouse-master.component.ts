@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -12,6 +12,7 @@ import { DatasharingService } from 'src/app/service/datasharing.service';
 import { DialogConfirmationComponent } from 'src/app/components/dialog-confirmation/dialog-confirmation.component';
 import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 export interface Warehouse {
   ID: number;
@@ -29,12 +30,14 @@ export interface Warehouse {
 export class WarehouseMasterComponent implements AfterViewInit {
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
+
   ngAfterViewInit(): void {
     if (this.dataSource) {
       this.dataSource.paginator = this.paginator;
       this.dataSource.sort = this.sort;
     }
   }
+
   userAccessModel!: UserAccessModel;
   currentUser: string = '';
   warningMessage: string = '';
@@ -45,19 +48,26 @@ export class WarehouseMasterComponent implements AfterViewInit {
   dataSource: MatTableDataSource<Warehouse> = new MatTableDataSource<Warehouse>([]);
   pageSizeOptions: number[] = [];
 
-  constructor(private _liveAnnouncer: LiveAnnouncer, public dialog: MatDialog, private service: InventoryService, private route: Router,
-    private _dataService: DatasharingService, private _masterService: MastermoduleService,
-    private titleService: Title) {
+  constructor(
+    private _liveAnnouncer: LiveAnnouncer,
+    public dialog: MatDialog,
+    private service: InventoryService,
+    private route: Router,
+    private _dataService: DatasharingService,
+    private _masterService: MastermoduleService,
+    private titleService: Title
+  ) {
     this.userAccessModel = {
       readAccess: false,
       updateAccess: false,
       deleteAccess: false,
       createAccess: false,
-    }
+    };
     for (let i = 10; i <= 50; i += 10) {
       this.pageSizeOptions.push(i);
     }
   }
+
   ngOnInit(): void {
     this.titleService.setTitle('Warehouse Master');
     this.currentUser = sessionStorage.getItem('username')!;
@@ -68,16 +78,16 @@ export class WarehouseMasterComponent implements AfterViewInit {
     }
     this.getUserAccessRights(this.currentUser, 'Warehouse Master');
   }
+
   getUserAccessRights(userName: string, screenName: string) {
     this._masterService.getUserAccessRights(userName, screenName).subscribe(
       (data) => {
         if (data != null) {
           this.showLoadingSpinner = true;
-          this.userAccessModel.readAccess = data.Read
+          this.userAccessModel.readAccess = data.Read;
           this.userAccessModel.deleteAccess = data.Delete;
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
-
           if (this.userAccessModel.readAccess === true || this.currentUser == 'superadmin') {
             this.warningMessage = '';
             this.service.getWarehouseMasters(this.currentUser).subscribe((d: any) => {
@@ -98,7 +108,7 @@ export class WarehouseMasterComponent implements AfterViewInit {
                 this.errorMessage = `No data available for <span style="color: black;">${this.currentUser}</span>. Please try again later.`;
               }
               this.hideLoadingSpinner();
-            })
+            });
           } else {
             this.warningMessage = `Dear <B>${this.currentUser}</B>, <br>
                       You do not have permissions to view this page. <br>
@@ -107,13 +117,13 @@ export class WarehouseMasterComponent implements AfterViewInit {
             this.hideLoadingSpinner();
           }
         }
-
       },
       (error) => {
         this.handleErrors(error);
       }
     );
   }
+
   announceSortChange(sortState: Sort) {
     if (sortState.direction) {
       this._liveAnnouncer.announce(`Sorted ${sortState.direction}ending`);
@@ -122,6 +132,17 @@ export class WarehouseMasterComponent implements AfterViewInit {
     }
   }
 
+  onPrintPDF(row: any): void {
+    window.open(
+      environment.baseReportUrl + 'Inventory/WarehouseMasterReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&WarehouseID=' + encodeURIComponent(row.ID),
+      '_blank'
+    );
+  }
+
+  printPage(): void { window.print(); }
+
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
@@ -129,7 +150,6 @@ export class WarehouseMasterComponent implements AfterViewInit {
 
   deleteClickButton(id: number): void {
     this.showLoadingSpinner = true;
-
     this.dialog
       .open(DialogConfirmationComponent, {
         data: `Are you sure you want to delete this Warehouse?`
@@ -137,7 +157,6 @@ export class WarehouseMasterComponent implements AfterViewInit {
       .afterClosed()
       .subscribe((result: { confirmDialog: boolean; remarks: any }) => {
         if (result.confirmDialog) {
-
           this.service.deleteWarehouse(id, this.currentUser).subscribe({
             next: res => {
               this.showMessage(`Warehouse deleted successfully.`, 'success', 'Success Message');
@@ -149,21 +168,24 @@ export class WarehouseMasterComponent implements AfterViewInit {
               this.showMessage(`Warehouse Failed to delete records due to ${err}`, 'error', 'Error Message');
             }
           });
-
         } else {
           this.hideLoadingSpinner();
         }
       });
   }
-  private showMessage(message: string, icon: 'success' | 'warning' | 'info' | 'error' = 'info',
-    title: 'Success Message' | 'Warning Message' | 'Error Message' = 'Success Message'): void {
+
+  private showMessage(
+    message: string,
+    icon: 'success' | 'warning' | 'info' | 'error' = 'info',
+    title: 'Success Message' | 'Warning Message' | 'Error Message' = 'Success Message'
+  ): void {
     Swal.fire({
       toast: true,
       position: 'top',
       showConfirmButton: false,
       title: title,
       text: message,
-      icon: icon, // Dynamically set the icon based on the parameter
+      icon: icon,
       showCloseButton: false,
       timer: 5000,
       width: '600px',
@@ -174,13 +196,15 @@ export class WarehouseMasterComponent implements AfterViewInit {
     this.hideLoadingSpinner();
     return;
   }
+
   handleErrors(error: string) {
     if (error != null && error != '') {
       this.errorMessage = error;
       this.hideLoadingSpinner();
     }
   }
+
   hideLoadingSpinner() {
-    this.showLoadingSpinner = false
+    this.showLoadingSpinner = false;
   }
 }

@@ -51,6 +51,10 @@ export class EmployeeIssueRegisterComponent implements OnInit, AfterViewInit {
   filteredEmployeeList: any[] = [];
   employeeSearch: string = '';
 
+  // Warehouse list for filter dropdown
+  warehouseList: string[] = [];
+  selectedWarehouse: string = 'ALL';
+
   // Client list for filter dropdown
   clientList: any[] = [];
   filteredClientList: any[] = [];
@@ -99,6 +103,33 @@ export class EmployeeIssueRegisterComponent implements OnInit, AfterViewInit {
   loadClientList(): void {
     // Client list is built from the loaded register data - not from master
     // See buildClientListFromData() called after loadRegister()
+  }
+
+  buildWarehouseListFromData(data: any[]): void {
+    const seen = new Set<string>();
+    this.warehouseList = [];
+    for (const row of data) {
+      const wh = (row.WarehouseName || '').trim();
+      if (wh && !seen.has(wh)) {
+        seen.add(wh);
+        this.warehouseList.push(wh);
+      }
+    }
+    this.warehouseList.sort();
+    this.selectedWarehouse = 'ALL';
+  }
+
+  onWarehouseFilterChange(): void {
+    const base = this.selectedWarehouse === 'ALL'
+      ? this.allData
+      : this.allData.filter((r: any) => (r.WarehouseName || '').trim() === this.selectedWarehouse);
+    this.dataSource = new MatTableDataSource(base);
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort      = this.sort;
+    this.totalIssued   = base.reduce((s: number, x: any) => s + (x.IssueQty    || 0), 0);
+    this.totalReturned = base.reduce((s: number, x: any) => s + (x.ReturnedQty || 0), 0);
+    this.totalNet      = base.reduce((s: number, x: any) => s + (x.NetQty      || 0), 0);
+    this.totalValue    = base.reduce((s: number, x: any) => s + (x.TotalValue  || 0), 0);
   }
 
   buildClientListFromData(data: any[]): void {
@@ -230,6 +261,8 @@ export class EmployeeIssueRegisterComponent implements OnInit, AfterViewInit {
         // Build employee dropdown from actual data in this result
         this.buildEmployeeListFromData(data);
         this.selectedEmployeeID = 0;
+        // Build warehouse dropdown from actual data in this result
+        this.buildWarehouseListFromData(data);
         this.hideLoadingSpinner();
       },
       error: () => { this.errorMessage = 'Unable to load the register right now. Please try again.'; this.hideLoadingSpinner(); }

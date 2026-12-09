@@ -27,11 +27,18 @@
               </mat-option>
               <mat-option [value]="0">-- Select Allocated Asset --</mat-option>
               <mat-option *ngFor="let a of filteredAssets" [value]="a.AssetID">
-                {{a.AssetCode}} — {{a.AssetName}} ({{a.AllocatedToName}})
+                {{a.AssetCode}} — {{a.AssetName}}<span *ngIf="a.SerialNumber"> (SN: {{a.SerialNumber}})</span> ({{a.AllocatedToName}})
               </mat-option>
               <mat-option disabled *ngIf="filteredAssets.length === 0 && assetSearch.length > 0">No results found.</mat-option>
             </mat-select>
           </mat-form-field>
+        </div>
+        <!-- Serial No display -->
+        <div class="col-12 col-md-3" *ngIf="selectedAsset">
+          <div class="p-2" style="background:#f5edf0;border-left:4px solid #4D1220;border-radius:4px;height:56px;display:flex;flex-direction:column;justify-content:center">
+            <small class="text-muted d-block" style="font-size:11px">Serial No</small>
+            <strong style="color:#4D1220">{{selectedAsset.SerialNumber || "�"}}</strong>
+          </div>
         </div>
         <div class="col-12 col-md-3">
           <mat-form-field appearance="outline">

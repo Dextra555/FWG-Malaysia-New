@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({ selector: 'app-goods-receipt', templateUrl: './goods-receipt.component.html', styleUrls: ['./goods-receipt.component.css'] })
 export class GoodsReceiptComponent implements OnInit, AfterViewInit {
@@ -62,13 +63,19 @@ export class GoodsReceiptComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(e: Event): void { this.filterValue = (e.target as HTMLInputElement).value; this.dataSource.filter = this.filterValue.trim().toLowerCase(); }
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/GRNReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&GRNID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(e: Event): void { this.filterValue = (e.target as HTMLInputElement).value; this.dataSource.filter = this.filterValue.trim().toLowerCase(); }
   announceSortChange(s: Sort): void { this._liveAnnouncer.announce(s.direction ? `Sorted ${s.direction}ending` : 'Sorting cleared'); }
   formatDate(d: any): string { if (!d) return ''; return new Date(d).toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' }); }
 
   deleteClick(row: any): void {
     this.showLoadingSpinner = true;
-    // Always check backend dependency first â€” do NOT rely solely on frontend
+    // Always check backend dependency first — do NOT rely solely on frontend
     this.service.checkGRNDependency(row.ID).subscribe({
       next: (dep: any) => {
         this.hideSpinner();
@@ -76,7 +83,7 @@ export class GoodsReceiptComponent implements OnInit, AfterViewInit {
           this.showMsg(dep.blockingMessage || 'This goods receipt cannot be deleted due to a downstream dependency.', 'warning', 'Warning Message');
           return;
         }
-        // Safe to delete â€” ask for confirmation
+        // Safe to delete — ask for confirmation
         this.dialog.open(DialogConfirmationComponent, {
           data: `Are you sure you want to delete Goods Receipt <b>${row.GRNNumber}</b>?<br><br>
                  This will reverse the stock update and revert the purchase order status.`
@@ -104,4 +111,3 @@ export class GoodsReceiptComponent implements OnInit, AfterViewInit {
   }
   hideSpinner(): void { this.showLoadingSpinner = false; }
 }
-

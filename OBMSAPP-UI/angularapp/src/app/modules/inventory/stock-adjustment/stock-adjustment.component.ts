@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-stock-adjustment',
@@ -99,7 +100,13 @@ export class StockAdjustmentComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(event: Event): void {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/StockAdjustmentReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&AdjustmentID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(event: Event): void {
     this.filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = this.filterValue.trim().toLowerCase();
   }
@@ -139,7 +146,7 @@ export class StockAdjustmentComponent implements OnInit, AfterViewInit {
   }
 
   getStatusLabel(row: any): string {
-    const s = row.Status || 'Approved';   // pre-migration rows have no status â€” default Approved
+    const s = row.Status || 'Approved';   // pre-migration rows have no status — default Approved
     if (s === 'Submitted') return 'Waiting Approval';
     return s;
   }
@@ -170,4 +177,3 @@ export class StockAdjustmentComponent implements OnInit, AfterViewInit {
 
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 }
-

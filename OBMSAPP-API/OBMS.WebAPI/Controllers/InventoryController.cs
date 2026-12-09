@@ -3797,6 +3797,22 @@ namespace OBMS.WebAPI.Controllers
             }
         }
 
+        [HttpPost("UpdateAssetAllocation")]
+        public async Task<IActionResult> UpdateAssetAllocation([FromBody] AssetAllocationRequestDto dto)
+        {
+            try
+            {
+                var (success, message) = await _inventoryRepository.UpdateAssetAllocation(dto);
+                if (!success) return BadRequest(new { success = false, message });
+                return Ok(new { success = true, message });
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[UpdateAssetAllocation] {ex}");
+                return StatusCode(500, new { success = false, message = "Unable to update the allocation right now. Please try again." });
+            }
+        }
+
         [HttpPost("CancelAssetAllocation/{id}")]
         public async Task<IActionResult> CancelAssetAllocation(int id, [FromQuery] string currentUser)
         {
@@ -3882,6 +3898,26 @@ namespace OBMS.WebAPI.Controllers
             {
                 Console.Error.WriteLine($"[SaveAssetTransfer] {ex}");
                 return StatusCode(500, new { success = false, message = "Unable to save the transfer right now. Please try again." });
+            }
+        }
+
+        [HttpPut("UpdateAssetTransfer")]
+        public async Task<IActionResult> UpdateAssetTransfer([FromBody] AssetTransferRequestDto dto)
+        {
+            if (dto.ID <= 0)
+                return BadRequest(new { success = false, message = "Invalid transfer record." });
+            if (dto.TransferDate == default)
+                return BadRequest(new { success = false, message = "Please enter the transfer date." });
+            try
+            {
+                var (success, message) = await _inventoryRepository.UpdateAssetTransfer(dto);
+                if (!success) return BadRequest(new { success = false, message });
+                return Ok(new { success = true, message });
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[UpdateAssetTransfer] {ex}");
+                return StatusCode(500, new { success = false, message = "Unable to update the transfer right now. Please try again." });
             }
         }
 

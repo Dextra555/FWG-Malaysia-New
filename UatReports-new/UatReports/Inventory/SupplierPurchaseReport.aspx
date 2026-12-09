@@ -231,7 +231,7 @@
             doc.Add(Spacer(6f));
 
             // ── Report title ───────────────────────────────────────────────
-            P(doc, "SUPPLIER-WISE PURCHASE REPORT", fTitle, Element.ALIGN_CENTER, 6f);
+            P(doc, "SUPPLIER PURCHASE REPORT", fTitle, Element.ALIGN_CENTER, 6f);
 
             // ── Filter summary ─────────────────────────────────────────────
             var ft = new PdfPTable(2) { WidthPercentage = 100f, SpacingAfter = 8f };

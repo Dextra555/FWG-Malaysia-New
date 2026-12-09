@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
@@ -52,6 +52,7 @@ export class AssetAllocationComponent implements OnInit, AfterViewInit {
   branchSearch = ''; filteredBranches: any[] = [];
   allocationTypes = ['Branch', 'Staff', 'Guard'];
   allocationNo = '';
+  editingID: number | null = null;   // null = new, number = edit mode
 
   constructor(
     private fb: FormBuilder,
@@ -119,13 +120,39 @@ export class AssetAllocationComponent implements OnInit, AfterViewInit {
     this.frm.get('AllocatedToName')?.setValue('');
     this.frm.get('BranchCode')?.setValue('');
     this.employeeSearch = '';
-    this.filteredEmployeeList = this.employeeList;
+    this.filterEmployeesByType();
+  }
+
+  /** Filter employee list to only Staff or Guard roles depending on selected type. */
+  filterEmployeesByType(): void {
+    const type = this.frm.get('AllocatedToType')?.value;
+    const guardRoles = ['Guard', 'Foreign Guard', 'FGuard'];
+    if (type === 'Staff') {
+      this.filteredEmployeeList = this.employeeList.filter((e: any) => e.EMP_ROLE === 'Staff');
+    } else if (type === 'Guard') {
+      this.filteredEmployeeList = this.employeeList.filter((e: any) => guardRoles.includes(e.EMP_ROLE));
+    } else {
+      this.filteredEmployeeList = [...this.employeeList];
+    }
   }
 
   onEmployeeSearch(val: string): void {
     this.employeeSearch = val;
     const l = val.toLowerCase();
-    this.filteredEmployeeList = l ? this.employeeList.filter((e: any) => (e.EMP_NAME || '').toLowerCase().includes(l) || String(e.EMP_ID).includes(l)) : this.employeeList;
+    const guardRoles = ['Guard', 'Foreign Guard', 'FGuard'];
+    const type = this.frm.get('AllocatedToType')?.value;
+
+    // Start from the full list, apply role filter first, then search
+    let base = this.employeeList;
+    if (type === 'Staff') {
+      base = this.employeeList.filter((e: any) => e.EMP_ROLE === 'Staff');
+    } else if (type === 'Guard') {
+      base = this.employeeList.filter((e: any) => guardRoles.includes(e.EMP_ROLE));
+    }
+
+    this.filteredEmployeeList = l
+      ? base.filter((e: any) => (e.EMP_NAME || '').toLowerCase().includes(l) || (e.EMP_CODE || '').toLowerCase().includes(l))
+      : base;
   }
 
   onEmployeeSelect(emp: any): void {
@@ -139,12 +166,45 @@ export class AssetAllocationComponent implements OnInit, AfterViewInit {
   }
 
   openNewForm(): void {
+    this.editingID = null;
     this.buildForm();
     this.service.getAllocationCode().subscribe({ next: d => { this.allocationNo = d.Code; }, error: () => {} });
     this.showForm = true;
   }
 
-  cancelForm(): void { this.showForm = false; }
+  openEditForm(row: any): void {
+    this.editingID = row.ID;
+    this.showLoadingSpinner = true;
+    this.service.getAssetAllocationByID(row.ID).subscribe({
+      next: d => {
+        this.allocationNo = d.AllocationNo;
+        this.frm.patchValue({
+          AssetID:         d.AssetID,
+          AllocationDate:  new Date(d.AllocationDate),
+          AllocatedToType: d.AllocatedToType,
+          AllocatedToID:   d.AllocatedToID,
+          AllocatedToName: d.AllocatedToName,
+          BranchCode:      d.BranchCode,
+          Remarks:         d.Remarks
+        });
+        // Apply employee role filter after type is patched
+        this.filterEmployeesByType();
+        // Disable asset + date — only location fields are editable
+        this.frm.get('AssetID')?.disable();
+        this.frm.get('AllocationDate')?.disable();
+        this.hideLoadingSpinner();
+        this.showForm = true;
+      },
+      error: () => { this.errorMessage = 'Unable to load allocation details.'; this.hideLoadingSpinner(); }
+    });
+  }
+
+  cancelForm(): void {
+    this.showForm = false;
+    this.editingID = null;
+    this.frm.get('AssetID')?.enable();
+    this.frm.get('AllocationDate')?.enable();
+  }
 
   /** Open Asset Allocation PDF for the given row. Read-only. */
   onPrintPDF(row: any): void {
@@ -162,11 +222,30 @@ export class AssetAllocationComponent implements OnInit, AfterViewInit {
     if (this.frm.invalid) { this.frm.markAllAsTouched(); return; }
     this.showLoadingSpinner = true;
     const raw = this.frm.getRawValue();
-    const payload = { ...raw, AssetID: +raw.AssetID, LastUpdatedBy: this.currentUser };
-    this.service.saveAssetAllocation(payload).subscribe({
-      next: res => { this.showMessage(res?.message || 'Allocation saved.', 'success', 'Success Message'); this.showForm = false; this.loadList(); },
-      error: err => { this.showMessage(this.extractMsg(err, 'Unable to save allocation.'), 'error', 'Error Message'); this.hideLoadingSpinner(); }
-    });
+
+    if (this.editingID !== null) {
+      // ── Edit mode — update location fields only ──────────────────────
+      const payload = {
+        ID:              this.editingID,
+        AllocatedToType: raw.AllocatedToType,
+        AllocatedToID:   raw.AllocatedToID,
+        AllocatedToName: raw.AllocatedToName,
+        BranchCode:      raw.BranchCode,
+        Remarks:         raw.Remarks,
+        LastUpdatedBy:   this.currentUser
+      };
+      this.service.updateAssetAllocation(payload).subscribe({
+        next: res => { this.showMessage(res?.message || 'Allocation updated.', 'success', 'Success Message'); this.cancelForm(); this.loadList(); },
+        error: err => { this.showMessage(this.extractMsg(err, 'Unable to update allocation.'), 'error', 'Error Message'); this.hideLoadingSpinner(); }
+      });
+    } else {
+      // ── New mode ─────────────────────────────────────────────────────
+      const payload = { ...raw, AssetID: +raw.AssetID, LastUpdatedBy: this.currentUser };
+      this.service.saveAssetAllocation(payload).subscribe({
+        next: res => { this.showMessage(res?.message || 'Allocation saved.', 'success', 'Success Message'); this.cancelForm(); this.loadList(); },
+        error: err => { this.showMessage(this.extractMsg(err, 'Unable to save allocation.'), 'error', 'Error Message'); this.hideLoadingSpinner(); }
+      });
+    }
   }
 
   cancelAllocation(row: any): void {
@@ -190,10 +269,10 @@ export class AssetAllocationComponent implements OnInit, AfterViewInit {
   }
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 
-  // â”€â”€ Searchable dropdown helpers (Asset + Branch; Staff/Guard already have inline search) â”€â”€
+  // ── Searchable dropdown helpers (Asset + Branch; Staff/Guard already have inline search) ──
   onAssetOpen(opened: boolean)  { if (opened) { this.assetSearch  = ''; this.filteredAssets   = [...this.assetList];  } }
   onBranchOpen(opened: boolean) { if (opened) { this.branchSearch = ''; this.filteredBranches = [...this.branchList]; } }
-  onAssetSearch(q: string)  { this.assetSearch  = q; const s = q.toLowerCase(); this.filteredAssets   = this.assetList.filter(a  => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s)); }
+  onAssetSearch(q: string)  { this.assetSearch  = q; const s = q.toLowerCase(); this.filteredAssets   = this.assetList.filter(a  => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s) || a.SerialNumber?.toLowerCase().includes(s)); }
   onBranchSearch(q: string) { this.branchSearch = q; const s = q.toLowerCase(); this.filteredBranches = this.branchList.filter(b => b.Name?.toLowerCase().includes(s) || b.Code?.toLowerCase().includes(s)); }
 }
 

@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
@@ -101,7 +101,6 @@
         Font fTH      = new Font(Font.FontFamily.HELVETICA,  8f, Font.BOLD,   BaseColor.WHITE);
         Font fTD      = new Font(Font.FontFamily.HELVETICA, 7.5f,Font.NORMAL, BaseColor.BLACK);
         Font fFoot    = new Font(Font.FontFamily.HELVETICA,  7f, Font.NORMAL, BaseColor.GRAY);
-        Font fStatus  = new Font(Font.FontFamily.HELVETICA,  9f, Font.BOLD,   navy);
         Font fSigLbl  = new Font(Font.FontFamily.HELVETICA,  8f, Font.NORMAL, new BaseColor(0x55,0x55,0x55));
 
         using (var ms = new MemoryStream())
@@ -128,7 +127,6 @@
             infoTbl.DefaultCell.Border = Rectangle.NO_BORDER;
 
             AddInfoRow(infoTbl, "PR Number",       Safe(hdr, "PRNumber"),       fLabel, fValue);
-            AddInfoRow(infoTbl, "Status",          Safe(hdr, "Status"),          fLabel, fStatus);
             AddInfoRow(infoTbl, "PR Date",         Safe(hdr, "PRDate"),          fLabel, fValue);
             AddInfoRow(infoTbl, "Required By",     Safe(hdr, "RequiredByDate"),  fLabel, fValue);
             AddInfoRow(infoTbl, "Requested By",    Safe(hdr, "RequestedBy"),     fLabel, fValue);
@@ -290,8 +288,11 @@
         {
             var ph = new Phrase();
             ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
-            ph.Add(new Chunk("_______________________\n", fLbl));
-            ph.Add(new Chunk(pair[1], fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
             sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
         }
         doc.Add(sigTbl);
@@ -320,7 +321,7 @@
     private static string SafeOrDash(DataRow dr, string col)
     {
         string v = Safe(dr, col);
-        return string.IsNullOrWhiteSpace(v) ? "—" : v;
+        return string.IsNullOrWhiteSpace(v) ? "-" : v;
     }
 
     private static void P(Document doc, string text, Font font, int align, float spacingAfter)

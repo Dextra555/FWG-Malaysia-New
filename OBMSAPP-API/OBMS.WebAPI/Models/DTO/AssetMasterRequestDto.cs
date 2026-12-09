@@ -73,6 +73,11 @@
         // ── Vehicle-specific fields ───────────────────────────────────────────
         public DateTime? RoadTaxRenewalDate { get; set; }
         public DateTime? InsuranceRenewalDate { get; set; }
+        public DateTime? PuspakomInspectionDate { get; set; }
+        public DateTime? SPADLicenseRenewalDate { get; set; }
+
+        /// <summary>Current mileage reading (km) — only relevant when AssetType = Vehicle.</summary>
+        public decimal? Mileage { get; set; }
 
         // ── Office-specific fields ────────────────────────────────────────────
         public DateTime? ServiceLastDate { get; set; }

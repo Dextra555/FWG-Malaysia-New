@@ -87,7 +87,7 @@ export class SupplierPurchaseReportComponent implements OnInit {
 
             // Load supplier dropdown
             // Supplier.Id (lowercase d) â€” JSON returns "Id" (PropertyNamingPolicy = null)
-            this.service.getSuppliers().subscribe((d: any) => {
+            this.service.getSuppliers('P').subscribe((d: any) => {
               this.supplierList = d || [];
             });
 

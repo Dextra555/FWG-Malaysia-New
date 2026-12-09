@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { environment } from '../../../../../environments/environment';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -32,9 +32,9 @@ export class StockLedgerReportComponent implements OnInit {
   loadingSizes: boolean = false;
   userAccessModel!: UserAccessModel;
 
-  /** Parent categories that have sub-categories â€” shown as optgroups */
+  /** Parent categories that have sub-categories — shown as optgroups */
   categoryGroups: { parent: any; children: any[] }[] = [];
-  /** Standalone categories (no parent, no children) â€” shown flat */
+  /** Standalone categories (no parent, no children) — shown flat */
   categoryFlat: any[] = [];
 
   transactionTypeOptions = [
@@ -88,7 +88,7 @@ export class StockLedgerReportComponent implements OnInit {
     }
     this.getUserAccessRights(this.currentUser, 'Stock Ledger Report');
 
-    // When Category changes â†’ clear selected Size and reload size list
+    // When Category changes → clear selected Size and reload size list
     this.frm.get('CategoryID')!.valueChanges.subscribe((catId: any) => {
       this.frm.get('Size')!.setValue('', { emitEvent: false });
       this.sizeList = [];
@@ -117,7 +117,7 @@ export class StockLedgerReportComponent implements OnInit {
               this.itemList = d || [];
             });
 
-            this.service.getCategories().subscribe((d: any) => {
+            this.service.getCategoryByCat('P').subscribe((d: any) => {
               const all = (d || []).filter((c: any) => c.ID > 0);
               this.categoryList = all;
               this.buildCategoryGroups(all);

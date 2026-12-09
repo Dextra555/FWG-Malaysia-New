@@ -31,7 +31,7 @@ builder.Services.AddDbContext<OBMSDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("obms"),
         sqlOptions => {
-            sqlOptions.CommandTimeout(15);         // 15s max per query — prevents infinite hang
+            sqlOptions.CommandTimeout(15);         // 15s max per query - prevents infinite hang
             sqlOptions.EnableRetryOnFailure(
                 maxRetryCount: 2,                  // only 2 retries (not unlimited)
                 maxRetryDelay: TimeSpan.FromSeconds(3),
@@ -72,7 +72,7 @@ builder.Services.AddScoped<IAccountingRepository, AccountingRepository>();
 builder.Services.AddScoped<ICreditDebitNoteRepository, CreditDebitNoteRepository>();
 
 // JWT Authentication
-// SignalR sends the token as a query-string parameter (?access_token=…)
+// SignalR sends the token as a query-string parameter (?access_token=...)
 // because WebSockets cannot set Authorization headers.
 // We read it from the query string and forward it as the bearer token.
 builder.Services.AddAuthentication(options =>
@@ -113,7 +113,7 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// SignalR — real-time notification delivery
+// SignalR - real-time notification delivery
 builder.Services.AddSignalR();
 
 var app = builder.Build();
@@ -122,12 +122,15 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-// HTTPS redirect — disable if IIS site is HTTP-only
+// HTTPS redirect - disable if IIS site is HTTP-only
 // app.UseHttpsRedirection();
+
+// ROUTING - must come before CORS and Auth
+app.UseRouting();
 
 // CORS
 // AllowAnyOrigin() cannot be used with AllowCredentials() (required for SignalR).
-// So we explicitly list all known origins — local dev + live IIS server.
+// So we explicitly list all known origins - local dev + live IIS server.
 app.UseCors(policy =>
     policy.WithOrigins(
             "http://localhost:4200",           // Angular local dev (default)
@@ -136,14 +139,17 @@ app.UseCors(policy =>
             "http://localhost:65015",          // Angular local dev (this session)
             "http://localhost:5002",           // API self / Swagger
             "http://124.217.236.37",           // Live server (bare port 80)
-            "http://124.217.236.37:63388",     // FWG Live Angular app ← FIXED
+            "http://124.217.236.37:63388",     // FWG Live Angular app
             "http://124.217.236.37:63399",     // FWG Live API
-            "http://124.217.236.37:64488",     // FWG UAT Angular app ← FIXED
+            "http://124.217.236.37:64488",     // FWG UAT Angular app
             "http://124.217.236.37:64499",     // FWG UAT API
             "http://124.217.236.37:8008",      // FWG UAT Report server
             "http://124.217.236.37:8009",      // FWG Live Report server
             "http://124.217.236.37:8227",      // UAT Angular
-            "http://124.217.236.37:8484"       // IND Angular
+            "http://124.217.236.37:8484",      // IND Angular
+            "http://fwgobms.com:64488",        // OBMS Live Angular
+            "http://fwgobms.com:64499",        // OBMS Live API
+            "http://fwgobms.com"               // OBMS bare domain
           )
           .AllowAnyMethod()
           .AllowAnyHeader()

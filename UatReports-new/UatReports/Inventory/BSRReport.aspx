@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
@@ -267,8 +267,11 @@
         {
             var ph = new Phrase();
             ph.Add(new Chunk(pair[0] + "\n\n\n", fLbl));
-            ph.Add(new Chunk("_______________________\n", fLbl));
-            ph.Add(new Chunk(pair[1], fLbl));
+            ph.Add(new Chunk("_______________________\n\n", fLbl));
+            string sigName = pair[1];
+            if (pair[0].IndexOf("Approved", StringComparison.OrdinalIgnoreCase) >= 0)
+                sigName = "HOD";
+            ph.Add(new Chunk(sigName, fLbl));
             sigTbl.AddCell(new PdfPCell(ph) { Border = Rectangle.NO_BORDER, Padding = 6f });
         }
         doc.Add(sigTbl);
@@ -295,7 +298,7 @@
         return dr[col] == DBNull.Value ? "" : (dr[col] ?? "").ToString().Trim();
     }
     private static string SafeOrDash(DataRow dr, string col)
-    { string v = Safe(dr, col); return string.IsNullOrWhiteSpace(v) ? "—" : v; }
+    { string v = Safe(dr, col); return string.IsNullOrWhiteSpace(v) ? "-" : v; }
     private static void P(Document doc, string text, Font font, int align, float spacingAfter)
     { doc.Add(new Paragraph(text, font) { Alignment = align, SpacingAfter = spacingAfter }); }
     private static Paragraph Spacer(float h) { return new Paragraph(" ") { SpacingAfter = h }; }

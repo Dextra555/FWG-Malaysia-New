@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -13,6 +13,7 @@ import { MastermoduleService } from '../../../service/mastermodule.service';
 import { DatasharingService } from '../../../service/datasharing.service';
 import { DialogConfirmationComponent } from '../../../components/dialog-confirmation/dialog-confirmation.component';
 import { UserAccessModel } from '../../../model/userAccesModel';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-purchase-requisition',
@@ -29,7 +30,7 @@ export class PurchaseRequisitionComponent implements OnInit, AfterViewInit {
 
   userAccessModel!: UserAccessModel;
   currentUser = '';
-  userRole    = '';   // '0'â†’'user', '1'â†’'admin', '2'â†’'superadmin'
+  userRole    = '';   // '0'→'user', '1'→'admin', '2'→'superadmin'
   warningMessage = '';
   errorMessage = '';
   showLoadingSpinner = false;
@@ -108,7 +109,13 @@ export class PurchaseRequisitionComponent implements OnInit, AfterViewInit {
     });
   }
 
-  applyFilter(e: Event): void {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/PRReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&PRID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(e: Event): void {
     this.filterValue = (e.target as HTMLInputElement).value;
     this.dataSource.filter = this.filterValue.trim().toLowerCase();
   }
@@ -148,7 +155,7 @@ export class PurchaseRequisitionComponent implements OnInit, AfterViewInit {
       return;
     }
     // Frontend pre-check: if DisplayStatus shows a linked PO or GRN, warn immediately
-    // (backend also enforces this â€” this is a UX convenience only)
+    // (backend also enforces this — this is a UX convenience only)
     if (row.DisplayStatus === 'PO Posted' || row.DisplayStatus === 'GRN Posted') {
       this.showMsg(`Purchase Requisition ${row.PRNumber} cannot be deleted because a Purchase Order has already been created from it. Please cancel the related Purchase Order first.`, 'warning', 'Warning Message');
       return;
@@ -185,4 +192,3 @@ export class PurchaseRequisitionComponent implements OnInit, AfterViewInit {
 
   hideSpinner(): void { this.showLoadingSpinner = false; }
 }
-

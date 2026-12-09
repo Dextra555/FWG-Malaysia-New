@@ -20,7 +20,8 @@ export class AssetMovementReportComponent implements OnInit {
   currentUrl: string = 'Inventory/AssetMovementReport.aspx?';
 
   frm!: FormGroup;
-  assetList: any[]   = [];
+  assetList:  any[]  = [];
+  branchList: any[]  = [];
   currentUser: string  = '';
   errorMessage: string   = '';
   warningMessage: string = '';
@@ -39,8 +40,7 @@ export class AssetMovementReportComponent implements OnInit {
     private _masterService: MastermoduleService,
     private service: InventoryService,
     private fb: FormBuilder,
-    private _dataService: DatasharingService
-  ,
+    private _dataService: DatasharingService,
     private titleService: Title) {
     this.currentUser = sessionStorage.getItem('username')!;
     this.url += this.currentUrl;
@@ -50,7 +50,8 @@ export class AssetMovementReportComponent implements OnInit {
     const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
     this.frm = this.fb.group({
-      AssetID:      ['0'],                               // optional â€” 0 = All Assets
+      AssetID:      ['0'],                               // optional — 0 = All Assets
+      BranchID:     ['0'],                               // optional — 0 = All Branches
       MovementType: ['ALL'],                             // default = All Movements
       StartDate:    [firstOfMonth, Validators.required],
       EndDate:      [today,        Validators.required]
@@ -84,9 +85,13 @@ export class AssetMovementReportComponent implements OnInit {
           if (this.userAccessModel.readAccess === true || this.currentUser === 'superadmin') {
             this.warningMessage = '';
 
-            // Load asset dropdown using getAssetList() â€” returns enriched asset objects
+            // Load branch dropdown
+            this._masterService.getBranchMasterList().subscribe((d: any[]) => {
+              this.branchList = d || [];
+            });
+
+            // Load asset dropdown — filter only active assets
             this.service.getAssetList().subscribe((d: any[]) => {
-              // Filter only active assets
               this.assetList = (d || []).filter((a: any) => a.isActive !== false);
             });
 
@@ -121,7 +126,8 @@ export class AssetMovementReportComponent implements OnInit {
 
     let localURL = '';
     localURL += '&AssetID='      + (raw.AssetID      || '0');
-    localURL += '&MovementType=' + (raw.MovementType || 'ALL');
+    localURL += '&BranchID='     + (raw.BranchID     || '0');
+    localURL += '&MovementType=' + (raw.MovementType  || 'ALL');
     localURL += '&StartDate='    + this.returnDate(raw.StartDate);
     localURL += '&EndDate='      + this.returnDate(raw.EndDate);
 
@@ -146,9 +152,10 @@ export class AssetMovementReportComponent implements OnInit {
     this.errorMessage = '';
 
     const params = new URLSearchParams();
-    params.set('LoginID',      this.currentUser        || '');
-    params.set('AssetID',      String(raw.AssetID      || 0));
-    params.set('MovementType', raw.MovementType        || 'ALL');
+    params.set('LoginID',      this.currentUser         || '');
+    params.set('AssetID',      String(raw.AssetID       || 0));
+    params.set('BranchID',     String(raw.BranchID      || 0));
+    params.set('MovementType', raw.MovementType         || 'ALL');
     params.set('StartDate',    this.returnDate(raw.StartDate));
     params.set('EndDate',      this.returnDate(raw.EndDate));
     params.set('format',       'excel');
@@ -161,7 +168,7 @@ export class AssetMovementReportComponent implements OnInit {
     const today        = new Date();
     const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     this.frm.patchValue({
-      AssetID: '0', MovementType: 'ALL',
+      AssetID: '0', BranchID: '0', MovementType: 'ALL',
       StartDate: firstOfMonth, EndDate: today
     });
     this.urlSafe      = undefined;
@@ -177,4 +184,3 @@ export class AssetMovementReportComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 }
-

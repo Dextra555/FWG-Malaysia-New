@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
@@ -32,7 +32,7 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
     if (this.dataSource) { this.dataSource.paginator = this.paginator; this.dataSource.sort = this.sort; }
   }
 
-  // â”€â”€ List mode â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── List mode ─────────────────────────────────────────────────────────────
   userAccessModel!: UserAccessModel;
   currentUser = ''; userRole = '';
   warningMessage = ''; errorMessage = ''; showLoadingSpinner = false;
@@ -40,16 +40,17 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
   displayedColumns = ['DisposalNo', 'AssetCode', 'AssetName', 'DisposalDate', 'DisposalType', 'DisposalReason', 'DisposalValue', 'Status', 'action'];
   dataSource = new MatTableDataSource<any>([]);
 
-  // â”€â”€ Form mode (new or view existing) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Form mode (new or view existing) ──────────────────────────────────────
   showForm    = false;   // inline new form
   showDetail  = false;   // detail panel for existing record (view/approve)
   frm!: FormGroup;
   assetList: any[] = [];
+  selectedAsset: any = null;
   disposalTypes = ['Sold', 'Scrapped', 'Donated', 'Written_Off'];
   disposalNo = '';
   assetSearch = ''; filteredAssets: any[] = [];
 
-  // â”€â”€ Detail / approval state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Detail / approval state ───────────────────────────────────────────────
   selectedRecord: any = null;   // currently viewed disposal record
   currentStatus   = '';
   submittedBy     = '';
@@ -145,7 +146,7 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
     });
   }
 
-  // â”€â”€ New disposal form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── New disposal form ─────────────────────────────────────────────────────
   openNewForm(): void {
     this.buildForm();
     this.service.getDisposalCode().subscribe({ next: d => { this.disposalNo = d.Code; this.frm.get('DisposalNo')?.setValue(d.Code); }, error: () => {} });
@@ -155,12 +156,13 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
 
   cancelForm(): void { this.showForm = false; this.showDetail = false; this.selectedRecord = null; }
 
-  /** Open Asset Disposal PDF in a new tab. Only callable when a record is in the detail panel. Read-only. */
-  onPrintPDF(): void {
-    if (!this.selectedRecord?.ID) return;
+  /** Open Asset Disposal PDF in a new tab. */
+  onPrintPDF(row?: any): void {
+    const id = row?.ID ?? this.selectedRecord?.ID;
+    if (!id) return;
     window.open(environment.baseReportUrl + 'Inventory/AssetDisposalReport.aspx'
       + '?LoginID=' + encodeURIComponent(this.currentUser)
-      + '&DisposalID=' + encodeURIComponent(this.selectedRecord.ID), '_blank');
+      + '&DisposalID=' + encodeURIComponent(id), '_blank');
   }
 
   onSave(): void {
@@ -221,7 +223,7 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
     });
   }
 
-  // â”€â”€ Detail / approve panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Detail / approve panel ────────────────────────────────────────────────
   openDetailByID(id: number): void {
     this.showLoadingSpinner = true;
     this.service.getAssetDisposalByID(id).subscribe({
@@ -249,7 +251,7 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
 
   viewRecord(row: any): void { this.openDetailByID(row.ID); }
 
-  // â”€â”€ Approver check (PR pattern) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Approver check (PR pattern) ───────────────────────────────────────────
   private checkIsApprover(): void {
     if (this.isApprover && this.approverCheckDone) return;
     this.service.isCurrentUserApprover('ASSET_DISPOSAL', this.submittedBy || '').subscribe({
@@ -282,7 +284,7 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
       title: 'Reject Asset Disposal',
       text: 'Please enter the reason for rejection:',
       input: 'textarea',
-      inputPlaceholder: 'Enter rejection reason hereâ€¦',
+      inputPlaceholder: 'Enter rejection reason here…',
       inputAttributes: { rows: '3' },
       showCancelButton: true,
       confirmButtonText: 'Reject',
@@ -299,7 +301,7 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
     });
   }
 
-  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Helpers ───────────────────────────────────────────────────────────────
   getStatusLabel(row: any): string {
     const s = row.Status || 'Approved';
     if (s === 'Submitted') return 'Waiting Approval';
@@ -327,6 +329,6 @@ export class AssetDisposalComponent implements OnInit, AfterViewInit {
   }
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
   onAssetOpen(opened: boolean) { if (opened) { this.assetSearch = ''; this.filteredAssets = [...this.assetList]; } }
-  onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.assetList.filter(a => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s)); }
+  onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.assetList.filter(a => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s) || a.SerialNumber?.toLowerCase().includes(s)); }
+  onAssetSelect(assetID: number): void { this.selectedAsset = this.assetList.find(a => a.ID === +assetID) || null; }
 }
-

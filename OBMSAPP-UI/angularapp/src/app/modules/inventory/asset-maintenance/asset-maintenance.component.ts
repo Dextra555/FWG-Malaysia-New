@@ -1,4 +1,4 @@
-﻿import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
@@ -33,7 +33,7 @@ export class AssetMaintenanceComponent implements OnInit, AfterViewInit {
   filterValue = ''; pageSizeOptions = [10, 20, 30, 50]; showForm = false; showCompleteForm = false;
   selectedMaint: any = null;
   editMaintID = 0;  // 0 = new, >0 = edit mode
-  editIsPaid = false; // true = Completed + already paid → amount field locked
+  editIsPaid = false; // true = Completed + already paid ? amount field locked
 
   displayedColumns = ['MaintenanceNo', 'AssetCode', 'AssetName', 'MaintenanceType', 'StartDate', 'VendorName', 'Status', 'MaintenanceCost', 'action'];
   dataSource = new MatTableDataSource<any>([]);
@@ -41,6 +41,7 @@ export class AssetMaintenanceComponent implements OnInit, AfterViewInit {
   frm!: FormGroup;
   completeForm!: FormGroup;
   assetList: any[] = [];
+  selectedAsset: any = null;
   supplierList: any[] = [];
   branchList: any[] = [];
   maintTypes = ['Preventive', 'Corrective', 'Emergency'];
@@ -84,7 +85,7 @@ export class AssetMaintenanceComponent implements OnInit, AfterViewInit {
     if (!this.currentUser || this.currentUser === 'null') this._dataService.getUsername().subscribe(u => { this.currentUser = u; });
     this.getUserAccessRights(this.currentUser, 'Asset Maintenance');
     this.service.getAssetList().subscribe({ next: d => { this.assetList = (d || []).filter((a: any) => a.AssetStatus !== 'Disposed'); this.filteredAssets = [...this.assetList]; }, error: () => {} });
-    this.service.getSuppliers().subscribe({ next: d => { this.supplierList = d || []; }, error: () => {} });
+    this.service.getSuppliers('P').subscribe({ next: d => { this.supplierList = d || []; }, error: () => {} });
     this.service.getBranchListByUser(this.currentUser).subscribe({ next: d => { this.branchList = d || []; }, error: () => {} });
   }
 
@@ -129,7 +130,7 @@ export class AssetMaintenanceComponent implements OnInit, AfterViewInit {
       Remarks:           row.Remarks || ''
     });
 
-    // If already paid → lock amount field
+    // If already paid ? lock amount field
     if (this.editIsPaid) {
       this.frm.get('MaintenanceCost')?.disable();
     }
@@ -206,8 +207,9 @@ export class AssetMaintenanceComponent implements OnInit, AfterViewInit {
   }
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 
-  // â”€â”€ Searchable dropdown helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Searchable dropdown helpers ──────────────────────────────────────────
   onAssetOpen(opened: boolean) { if (opened) { this.assetSearch = ''; this.filteredAssets = [...this.assetList]; } }
-  onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.assetList.filter(a => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s)); }
+  onAssetSearch(q: string) { this.assetSearch = q; const s = q.toLowerCase(); this.filteredAssets = this.assetList.filter(a => a.Name?.toLowerCase().includes(s) || a.AssetCode?.toLowerCase().includes(s) || a.SerialNumber?.toLowerCase().includes(s)); }
+  onAssetSelect(assetID: number): void { this.selectedAsset = this.assetList.find(a => a.ID === +assetID) || null; }
 }
 

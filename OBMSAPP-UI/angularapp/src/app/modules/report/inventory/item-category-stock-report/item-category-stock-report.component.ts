@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { environment } from '../../../../../environments/environment';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -44,9 +44,9 @@ export class ItemCategoryStockReportComponent implements OnInit {
     const today = new Date();
 
     this.frm = this.fb.group({
-      WarehouseID: ['0'],                          // optional â€” 0 = All
-      CategoryID:  ['0'],                          // optional â€” 0 = All
-      ItemID:      ['0'],                          // optional â€” 0 = All
+      WarehouseID: ['0'],                          // optional — 0 = All
+      CategoryID:  ['0'],                          // optional — 0 = All
+      ItemID:      ['0'],                          // optional — 0 = All
       AsOfDate:    [today, Validators.required]    // required
     });
 
@@ -84,7 +84,7 @@ export class ItemCategoryStockReportComponent implements OnInit {
             });
 
             // Load category dropdown (inventory categories)
-            this.service.getCategories().subscribe((d: any) => {
+            this.service.getCategoryByCat('P').subscribe((d: any) => {
               this.categoryList = d || [];
             });
 

@@ -24,10 +24,10 @@
 
     <form [formGroup]="frm" (ngSubmit)="onSubmit()" *ngIf="warningMessage === ''">
 
-      <!-- Row 1: Filters -->
+      <!-- Row 1: Base Filters -->
       <div class="row align-items-center">
 
-        <!-- Branch (optional) -->
+        <!-- Branch -->
         <div class="col-12 col-sm-6 col-md-3 col-lg-3">
           <mat-form-field appearance="outline">
             <mat-label>Branch</mat-label>
@@ -38,7 +38,7 @@
           </mat-form-field>
         </div>
 
-        <!-- Asset Status (optional) -->
+        <!-- Asset Status -->
         <div class="col-12 col-sm-6 col-md-2 col-lg-2">
           <mat-form-field appearance="outline">
             <mat-label>Asset Status</mat-label>
@@ -50,7 +50,7 @@
           </mat-form-field>
         </div>
 
-        <!-- Asset Type (optional) -->
+        <!-- Asset Type -->
         <div class="col-12 col-sm-6 col-md-2 col-lg-2">
           <mat-form-field appearance="outline">
             <mat-label>Asset Type</mat-label>
@@ -62,7 +62,7 @@
           </mat-form-field>
         </div>
 
-        <!-- Info badge — dynamic based on Asset Type -->
+        <!-- Info badge -->
         <div class="col-12 col-sm-6 col-md-3 col-lg-3">
           <span style="font-size:12px; background-color:#1a3a5c; color:#fff;
                        border-radius:4px; padding:6px 10px; display:inline-block;">
@@ -77,7 +77,53 @@
 
       </div>
 
-      <!-- Row 2: Buttons -->
+      <!-- Row 2: Maintenance-only filters (date range + asset) -->
+      <div class="row align-items-center" *ngIf="isMaintMode">
+
+        <!-- Start Date -->
+        <div class="col-12 col-sm-6 col-md-2 col-lg-2">
+          <mat-form-field appearance="outline">
+            <mat-label>Start Date</mat-label>
+            <input matInput [matDatepicker]="dpStart" formControlName="StartDate" placeholder="From">
+            <mat-datepicker-toggle matSuffix [for]="dpStart"></mat-datepicker-toggle>
+            <mat-datepicker #dpStart></mat-datepicker>
+          </mat-form-field>
+        </div>
+
+        <!-- End Date -->
+        <div class="col-12 col-sm-6 col-md-2 col-lg-2">
+          <mat-form-field appearance="outline">
+            <mat-label>End Date</mat-label>
+            <input matInput [matDatepicker]="dpEnd" formControlName="EndDate" placeholder="To">
+            <mat-datepicker-toggle matSuffix [for]="dpEnd"></mat-datepicker-toggle>
+            <mat-datepicker #dpEnd></mat-datepicker>
+          </mat-form-field>
+        </div>
+
+        <!-- Asset (item) filter -->
+        <div class="col-12 col-sm-6 col-md-4 col-lg-4">
+          <mat-form-field appearance="outline">
+            <mat-label>Asset (Item)</mat-label>
+            <mat-select formControlName="AssetID">
+              <mat-option value="0">All Assets</mat-option>
+              <mat-option *ngFor="let a of assetList" [value]="a.ID">
+                {{ a.AssetCode }} — {{ a.Name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Hint -->
+        <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+          <small class="text-muted">
+            <mat-icon style="font-size:14px;vertical-align:middle;">info</mat-icon>
+            Leave dates empty to show all records. Select a specific asset to see its maintenance history.
+          </small>
+        </div>
+
+      </div>
+
+      <!-- Row 3: Buttons -->
       <div class="row mt-1">
         <div class="col-12 text-right">
           <button type="button" class="btn btn-outline-secondary mr-2" (click)="onClear()">
@@ -104,7 +150,7 @@
 
     <br />
 
-    <!-- PDF rendered inline in iframe -->
+    <!-- PDF iframe -->
     <iframe class="report-wrapper fixed-height"
             *ngIf="warningMessage === '' && urlSafe"
             [src]="urlSafe">

@@ -86,6 +86,19 @@
         <!-- Deduction filter -->
         <div class="col-12 col-md-2">
           <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Warehouse</mat-label>
+            <mat-select [(ngModel)]="selectedWarehouse" (selectionChange)="onWarehouseFilterChange()">
+              <mat-option value="ALL">All Warehouses</mat-option>
+              <mat-option *ngFor="let wh of warehouseList" [value]="wh">{{wh}}</mat-option>
+            </mat-select>
+            <mat-hint *ngIf="warehouseList.length > 0">{{warehouseList.length}} warehouse(s)</mat-hint>
+            <mat-hint *ngIf="warehouseList.length === 0">Search first to populate</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <!-- Deduction filter -->
+        <div class="col-12 col-md-2">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Deduction</mat-label>
             <mat-select [(ngModel)]="isDeductionFilter">
               <mat-option value="ALL">All</mat-option>

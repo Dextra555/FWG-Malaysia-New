@@ -56,6 +56,8 @@ export class NewStockIssueComponent implements OnInit {
 
   // Client list for per-row Client Name dropdown
   clients:            any[] = [];
+  /** Full unfiltered client list (all active clients) */
+  allClients:         any[] = [];
   clientSearchMap:    { [i: number]: string }  = {};
   filteredClientsMap: { [i: number]: any[] }   = {};
 
@@ -75,8 +77,7 @@ export class NewStockIssueComponent implements OnInit {
     public dialog: MatDialog,
     private service: InventoryService,
     private _dataService: DatasharingService,
-    private _masterService: MastermoduleService
-  ,
+    private _masterService: MastermoduleService,
     private titleService: Title) {
     this.userAccessModel = { readAccess: false, updateAccess: false, deleteAccess: false, createAccess: false };
     this.buildForm();
@@ -168,10 +169,44 @@ export class NewStockIssueComponent implements OnInit {
   loadClients(): void {
     this._masterService.getClientMsterListByStatus('Active').subscribe({
       next: (d: any[]) => {
+        this.allClients = (d || []).filter((c: any) => c.Status !== 'Inactive');
+        // Start with full list; filtered by warehouse once a warehouse is chosen.
+        this.clients = [...this.allClients];
+        this.resetAllClientFilters();
+      },
+      error: () => { this.allClients = []; this.clients = []; }
+    });
+  }
+
+  /** Filter clients to only those belonging to the selected warehouse's branch. */
+  private loadClientsByWarehouse(warehouseID: number): void {
+    if (warehouseID <= 0) {
+      this.clients = [...this.allClients];
+      this.resetAllClientFilters();
+      return;
+    }
+    const warehouse = this.warehouses.find((w: any) => w.ID === warehouseID);
+    if (!warehouse?.BranchID) {
+      this.clients = [...this.allClients];
+      this.resetAllClientFilters();
+      return;
+    }
+    const branch = this.branchList.find((b: any) => b.ID === warehouse.BranchID);
+    if (!branch?.Code) {
+      this.clients = [...this.allClients];
+      this.resetAllClientFilters();
+      return;
+    }
+    this._masterService.getClientMsterListByBranch(branch.Code).subscribe({
+      next: (d: any[]) => {
         this.clients = (d || []).filter((c: any) => c.Status !== 'Inactive');
         this.resetAllClientFilters();
       },
-      error: () => { this.clients = []; }
+      error: () => {
+        // Fallback to full list on error
+        this.clients = [...this.allClients];
+        this.resetAllClientFilters();
+      }
     });
   }
 
@@ -182,7 +217,7 @@ export class NewStockIssueComponent implements OnInit {
     }
   }
 
-  // â”€â”€ Called when Warehouse selection changes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Called when Warehouse selection changes ──────────────────────────────────
   onWarehouseChange(): void {
     // Reset item stock map
     this.availableStockMap = {};
@@ -193,9 +228,12 @@ export class NewStockIssueComponent implements OnInit {
     }
     // Reload employee list for current type (if Guard/Staff already selected)
     this.reloadEmployeesByWarehouseAndType();
+    // Reload client list filtered by selected warehouse's branch
+    const warehouseID = +(this.frm.get('WarehouseID')?.value || 0);
+    this.loadClientsByWarehouse(warehouseID);
   }
 
-  // â”€â”€ Called when Issue To Type changes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Called when Issue To Type changes ───────────────────────────────────────
   onIssueToTypeChange(): void {
     this.frm.get('IssueToID')?.setValue(null);
     this.frm.get('IssueToName')?.setValue('');
@@ -262,7 +300,7 @@ export class NewStockIssueComponent implements OnInit {
     return `${item.EMP_NAME || ''} (${item.EMP_ROLE || ''} - ID: ${item.EMP_ID || ''})`;
   }
 
-  // â”€â”€ Search filter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Search filter ────────────────────────────────────────────────────────────
   onRecipientSearch(searchVal: string): void {
     this.recipientSearch = searchVal;
     const lower  = searchVal.trim().toLowerCase();
@@ -277,7 +315,7 @@ export class NewStockIssueComponent implements OnInit {
     }
   }
 
-  // â”€â”€ Called when user selects a recipient from the dropdown â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Called when user selects a recipient from the dropdown ──────────────────
   onRecipientSelect(item: any): void {
     const type = this.frm.get('IssueToType')?.value;
     if (type === 'Branch') {
@@ -290,7 +328,7 @@ export class NewStockIssueComponent implements OnInit {
     }
   }
 
-  // â”€â”€ Load existing record (view mode) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Load existing record (view mode) ────────────────────────────────────────
   loadExistingRecord(): void {
     this.showLoadingSpinner = true;
     this.service.getStockIssueByID(this.ID).subscribe({
@@ -335,7 +373,7 @@ export class NewStockIssueComponent implements OnInit {
     });
   }
 
-  // â”€â”€ Detail rows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Detail rows ──────────────────────────────────────────────────────────────
   addDetailRow(): void {
     const i = this.details.length;
     this.details.push(this.fb.group({
@@ -376,7 +414,7 @@ export class NewStockIssueComponent implements OnInit {
     this.filteredClientsMap = newFiltered;
   }
 
-  // â”€â”€ Client dropdown helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Client dropdown helpers ──────────────────────────────────────────────────
   onClientOpen(i: number, opened: boolean): void {
     if (opened) {
       this.clientSearchMap[i]    = '';
@@ -404,7 +442,7 @@ export class NewStockIssueComponent implements OnInit {
     row.get('_ItemName')?.setValue(item?.Name || '');
     row.get('UnitCost')?.setValue(item?.Price ?? 0);
 
-    // â”€â”€ Default Warehouse auto-fill â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Default Warehouse auto-fill ──────────────────────────────────────────
     // Only populate when header warehouse is not yet selected (new document).
     // Never overwrite a warehouse the user has already chosen.
     // View mode (isViewMode=true) cannot reach here  -  form is disabled.
@@ -415,6 +453,8 @@ export class NewStockIssueComponent implements OnInit {
         this.frm.get('WarehouseID')?.setValue(item.WarehouseID);
         // Re-trigger employee list reload now that warehouse is known
         this.reloadEmployeesByWarehouseAndType();
+        // Also reload clients for the auto-filled warehouse
+        this.loadClientsByWarehouse(item.WarehouseID);
       } else {
         // Default warehouse is inactive  -  warn user, leave field empty
         this.warningMessage =
@@ -550,4 +590,3 @@ export class NewStockIssueComponent implements OnInit {
 
   hideLoadingSpinner(): void { this.showLoadingSpinner = false; }
 }
-

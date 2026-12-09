@@ -359,9 +359,9 @@ namespace OBMS.WebAPI.Controllers
         [Route("SaveAndUpdateEmployee")]
         public async Task<ActionResult<HttpResponseMessage>> SaveAndUpdateEmployee(EmployeeRequestDto employeeRequestDto)
         {
+            Dictionary<string, object> dictResult = new Dictionary<string, object>();
             try
             {
-                Dictionary<string, object> dictResult = new Dictionary<string, object>();
                 var today = DateTime.Today;
                 if (!string.IsNullOrWhiteSpace(employeeRequestDto.EMP_IC_NEW))
                 {
@@ -499,16 +499,35 @@ namespace OBMS.WebAPI.Controllers
                 employee.EMP_CONTACT_TOWN = employeeRequestDto.EMP_CONTACT_TOWN;
                 employee.EMP_CONTACT_STATE = employeeRequestDto.EMP_CONTACT_STATE;
                 employee.EMP_CONTACT_TELEPHONE = employeeRequestDto.EMP_CONTACT_TELEPHONE;
+
+                // ── Branch change (Employee Transfer via Employee Master edit) ──────────
+                // Capture the OLD branch code BEFORE overwriting EMP_BRANCH_CODE
+                string originalBranchCode = employee.EMP_BRANCH_CODE;  // from DB (before overwrite)
+
                 employee.EMP_BRANCH_CODE = employeeRequestDto.EMP_BRANCH_CODE;
-                employee.OldBranch = employeeRequestDto.OldBranch;
-                // Do not update TransferDate on employee update, only set during transfer operation
-                // For new employees, leave TransferDate as NULL (default)
-                if (employeeRequestDto.EMP_ID == 0)
+
+                // Now handle the transfer flags based on whether branch changed
+                if (employeeRequestDto.EMP_ID != 0 && employeeRequestDto.IsBranchChanged && employeeRequestDto.BranchStartDate.HasValue)
                 {
-                    employee.TransferDate = null; // New employee: explicitly set to NULL
+                    // Branch changed — set transfer fields
+                    employee.OldBranch     = originalBranchCode;  // captured above
+                    employee.TransferDate  = employeeRequestDto.BranchStartDate.Value.Date;
+                    employee.HasTransfered = true;
                 }
-                // For updates (EMP_ID != 0), do not modify TransferDate - preserve existing value
-                employee.HasTransfered = employeeRequestDto.HasTransfered;
+                else if (employeeRequestDto.EMP_ID == 0)
+                {
+                    // New employee
+                    employee.OldBranch    = "";
+                    employee.TransferDate = null;
+                    employee.HasTransfered = false;
+                }
+                else
+                {
+                    // Plain edit — no branch change — preserve existing DB values
+                    employee.OldBranch     = employeeRequestDto.OldBranch;
+                    employee.HasTransfered = employeeRequestDto.HasTransfered;
+                    // TransferDate: do not modify (preserved from DB record loaded above)
+                }
                 employee.LASTUPDATE = employeeRequestDto.LASTUPDATE;
                 employee.LastUpdatedBy = employeeRequestDto.LastUpdatedBy;
                 employee.EMP_MOBILEPHONE = employeeRequestDto.EMP_MOBILEPHONE;
@@ -613,8 +632,18 @@ namespace OBMS.WebAPI.Controllers
             }
             catch (Exception ex)
             {
+                // Log the exception details so we can diagnose the issue
+                Console.WriteLine($"[EmployeeController.SaveAndUpdateEmployee] ERROR: {ex.Message}");
+                Console.WriteLine($"[EmployeeController.SaveAndUpdateEmployee] StackTrace: {ex.StackTrace}");
+                if (ex.InnerException != null)
+                {
+                    Console.WriteLine($"[EmployeeController.SaveAndUpdateEmployee] InnerException: {ex.InnerException.Message}");
+                }
 
-                throw;
+                // Return a detailed error message to help debugging
+                dictResult.Add("Success", "Error");
+                dictResult.Add("Message", $"Employee save failed: {ex.Message}");
+                return StatusCode(500, dictResult);
             }
 
         }

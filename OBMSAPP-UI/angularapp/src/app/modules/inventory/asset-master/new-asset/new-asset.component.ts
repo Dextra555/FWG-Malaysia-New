@@ -85,6 +85,9 @@ export class NewAssetComponent implements OnInit {
       // ── Vehicle-specific ──────────────────────────────────────────────
       RoadTaxRenewalDate:       [null],
       InsuranceRenewalDate:     [null],
+      PuspakomInspectionDate:   [null],
+      SPADLicenseRenewalDate:   [null],
+      Mileage:                  [null],
       // ── Office-specific ───────────────────────────────────────────────
       ServiceLastDate:          [null]
     });
@@ -287,9 +290,12 @@ export class NewAssetComponent implements OnInit {
           IsPreClosing:             d.IsPreClosing ?? false,
           PreClosingDate:           d.PreClosingDate ? new Date(d.PreClosingDate) : null,
           PreClosingAmount:         d.PreClosingAmount ?? null,
-          RoadTaxRenewalDate:       d.RoadTaxRenewalDate   ? new Date(d.RoadTaxRenewalDate)   : null,
-          InsuranceRenewalDate:     d.InsuranceRenewalDate ? new Date(d.InsuranceRenewalDate) : null,
-          ServiceLastDate:          d.ServiceLastDate       ? new Date(d.ServiceLastDate)       : null
+          RoadTaxRenewalDate:       d.RoadTaxRenewalDate       ? new Date(d.RoadTaxRenewalDate)       : null,
+          InsuranceRenewalDate:     d.InsuranceRenewalDate     ? new Date(d.InsuranceRenewalDate)     : null,
+          PuspakomInspectionDate:   d.PuspakomInspectionDate   ? new Date(d.PuspakomInspectionDate)   : null,
+          SPADLicenseRenewalDate:   d.SPADLicenseRenewalDate   ? new Date(d.SPADLicenseRenewalDate)   : null,
+          Mileage:                  d.Mileage ?? null,
+          ServiceLastDate:          d.ServiceLastDate           ? new Date(d.ServiceLastDate)           : null
         });
 
         // Load existing installment schedule for display
@@ -338,6 +344,14 @@ export class NewAssetComponent implements OnInit {
     }
 
     this.showLoadingSpinner = true;
+    // Helper: convert any date value to local YYYY-MM-DD string (avoids UTC timezone shift)
+    const localDate = (val: any): string | null => {
+      if (!val) return null;
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return null;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
     const payload = {
       ...raw,
       SupplierID:               raw.SupplierID ? +raw.SupplierID : null,
@@ -345,12 +359,20 @@ export class NewAssetComponent implements OnInit {
       DepositAmount:            raw.DepositAmount ? +raw.DepositAmount : null,
       MonthlyInstallmentAmount: raw.MonthlyInstallmentAmount ? +raw.MonthlyInstallmentAmount : null,
       InstallmentMonths:        raw.InstallmentMonths ? +raw.InstallmentMonths : null,
+      PurchaseDate:             localDate(raw.PurchaseDate),
+      WarrantyExpiryDate:       localDate(raw.WarrantyExpiryDate),
       InstallmentStartDate:     raw.InstallmentStartDate
                                   ? (() => { const d = new Date(raw.InstallmentStartDate); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,'0')}-01`; })()
                                   : null,
+      PreClosingDate:           raw.IsPreClosing ? localDate(raw.PreClosingDate) : null,
+      RoadTaxRenewalDate:       localDate(raw.RoadTaxRenewalDate),
+      InsuranceRenewalDate:     localDate(raw.InsuranceRenewalDate),
+      PuspakomInspectionDate:   localDate(raw.PuspakomInspectionDate),
+      SPADLicenseRenewalDate:   localDate(raw.SPADLicenseRenewalDate),
+      Mileage:                  raw.Mileage != null ? +raw.Mileage : null,
+      ServiceLastDate:          localDate(raw.ServiceLastDate),
       PaymentTermType:          raw.PaymentTermType || 'FULL',
       IsPreClosing:             raw.IsPreClosing || false,
-      PreClosingDate:           raw.IsPreClosing ? raw.PreClosingDate : null,
       PreClosingAmount:         raw.IsPreClosing ? (raw.PreClosingAmount ? +raw.PreClosingAmount : null) : null,
       LastUpdatedBy:            this.currentUser,
       LastUpdatedDate:          new Date()

@@ -60,20 +60,27 @@ namespace OBMS.WebAPI.Repositories.Implementation
         }
         public async Task<List<SalaryAdvanceDto>> GetEmployeeList()
         {
+            // LEFT JOIN so employees without salary/employment records still appear
             var result = (from employee in _oBMSDbContext.Employees
-                          join salaryDetails in _oBMSDbContext.EmployeeSalaryDetails on employee.EMP_CODE equals salaryDetails.EMPFL_CODE
-                          join employeement in _oBMSDbContext.EmploymentDetails on employee.EMP_CODE equals employeement.EMPPAY_CODE
+                          join sd in _oBMSDbContext.EmployeeSalaryDetails
+                              on employee.EMP_CODE equals sd.EMPFL_CODE into sdGroup
+                          from salaryDetails in sdGroup.DefaultIfEmpty()
                           select new
                           {
                               employee.EMP_ID,
                               employee.EMP_NAME,
+                              employee.EMP_ROLE,
+                              employee.EMP_CODE,
                               employee.EMP_IC_NEW,
                               employee.EMP_IC_OLD,
                               employee.EMP_PASSPORT_NO,
-                              salaryDetails.EMPFL_BANK,
-                              salaryDetails.EMPFL_BK_ACCNO,
-                              salaryDetails.PAYMODE
-                          }).ToList();
+                              EMPFL_BANK      = salaryDetails != null ? salaryDetails.EMPFL_BANK      : null,
+                              EMPFL_BK_ACCNO  = salaryDetails != null ? salaryDetails.EMPFL_BK_ACCNO  : null,
+                              PAYMODE         = salaryDetails != null ? salaryDetails.PAYMODE          : null
+                          })
+                          .GroupBy(x => x.EMP_ID)
+                          .Select(g => g.First())
+                          .ToList();
 
             var salaryAdvanceList = result.Select(x => new SalaryAdvanceDto
             {
@@ -81,6 +88,8 @@ namespace OBMS.WebAPI.Repositories.Implementation
                 EMP_NAME = string.IsNullOrEmpty(x.EMP_NAME)
                             ? x.EMP_NAME
                             : x.EMP_NAME.Replace("''", "'"),
+                EMP_ROLE = x.EMP_ROLE,
+                EMP_CODE = x.EMP_CODE,
                 EMP_IC_NEW = x.EMP_IC_NEW,
                 EMP_IC_OLD = x.EMP_IC_OLD,
                 EMP_PASSPORT_NO = x.EMP_PASSPORT_NO,
