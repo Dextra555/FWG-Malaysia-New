@@ -70,7 +70,6 @@ export class NewAssetComponent implements OnInit {
       SupplierID:               [null],
       CategoryID:               [null],
       Branch:                   ['', Validators.required],
-      Branch:                   [''],
       PurchaseAmount:           [''],
       PurchaseDate:             [null],
       WarrantyExpiryDate:       [null],
