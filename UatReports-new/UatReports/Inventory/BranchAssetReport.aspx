@@ -167,6 +167,7 @@
             new object[]{ "Model",         "ModelNo",         1.5f,  false },
             new object[]{ "Purchase Date", "PurchaseDate",    1.4f,  false },
             new object[]{ "Purch Value",   "PurchaseValue",   1.6f,  true  },
+            new object[]{ "Balance Due",   "BalanceDue",      1.6f,  true  },
             new object[]{ "Status",        "AssetStatus",     1.5f,  false },
             new object[]{ "Condition",     "AssetCondition",  1.3f,  false },
             new object[]{ "Location",      "CurrentLocation", 1.8f,  false },
@@ -274,8 +275,8 @@
 
             // ── Grouped by Branch ──────────────────────────────────────────
             int     riGlobal   = 0;
-            decimal grandVal   = 0;  int grandCount  = 0;
-            decimal brVal      = 0;  int brCount     = 0;
+            decimal grandVal   = 0;  decimal grandBal   = 0;  int grandCount  = 0;
+            decimal brVal      = 0;  decimal brBal      = 0;  int brCount     = 0;
             string  currentBr  = null;
 
             foreach (DataRow dr in dt.Rows)
@@ -290,8 +291,8 @@
                 {
                     AddBranchSubTotalRow(tbl, cols, labelSpan,
                         "Sub-Total: " + currentBr + "   (" + brCount + " asset" + (brCount != 1 ? "s" : "") + ")",
-                        brVal, subTotBg, fSubTot, border, navy);
-                    brVal = 0; brCount = 0;
+                        brVal, brBal, subTotBg, fSubTot, border, navy);
+                    brVal = 0; brBal = 0; brCount = 0;
                 }
 
                 // Branch header
@@ -347,6 +348,7 @@
                             if (decimal.TryParse(raw.ToString(), out v))
                             {
                                 if (field == "PurchaseValue") { brVal  += v; grandVal  += v; }
+                                if (field == "BalanceDue")    { brBal  += v; grandBal  += v; }
                             }
                         }
                     }
@@ -365,7 +367,7 @@
             {
                 AddBranchSubTotalRow(tbl, cols, labelSpan,
                     "Sub-Total: " + currentBr + "   (" + brCount + " asset" + (brCount != 1 ? "s" : "") + ")",
-                    brVal, subTotBg, fSubTot, border, navy);
+                    brVal, brBal, subTotBg, fSubTot, border, navy);
             }
 
             // ── Grand Total ────────────────────────────────────────────────
@@ -380,7 +382,9 @@
             {
                 string field = (string)cols[i][1];
                 bool   isNum = (bool)cols[i][3];
-                string txt   = field == "PurchaseValue" ? grandVal.ToString("N2") : "";
+                string txt   = field == "PurchaseValue" ? grandVal.ToString("N2")
+                             : field == "BalanceDue"    ? grandBal.ToString("N2")
+                             : "";
                 tbl.AddCell(new PdfPCell(new Phrase(txt, fTotal))
                 {
                     BackgroundColor     = totalBg,
@@ -397,7 +401,7 @@
 
     private static void AddBranchSubTotalRow(
         PdfPTable tbl, object[][] cols, int labelSpan,
-        string label, decimal val,
+        string label, decimal val, decimal balDue,
         BaseColor bg, Font font, BaseColor border, BaseColor navy)
     {
         tbl.AddCell(new PdfPCell(new Phrase(label, font))
@@ -411,7 +415,9 @@
         {
             string field = (string)cols[i][1];
             bool   isNum = (bool)cols[i][3];
-            string txt   = field == "PurchaseValue" ? val.ToString("N2") : "";
+            string txt   = field == "PurchaseValue" ? val.ToString("N2")
+                         : field == "BalanceDue"    ? balDue.ToString("N2")
+                         : "";
             tbl.AddCell(new PdfPCell(new Phrase(txt, font))
             {
                 BackgroundColor     = bg,
@@ -443,12 +449,13 @@
             new[]{ "Model",         "ModelNo"         },
             new[]{ "Purchase Date", "PurchaseDate"    },
             new[]{ "Purch Value",   "PurchaseValue"   },
+            new[]{ "Balance Due",   "BalanceDue"      },
             new[]{ "Status",        "AssetStatus"     },
             new[]{ "Condition",     "AssetCondition"  },
             new[]{ "Location",      "CurrentLocation" },
         };
 
-        var numFlds = new System.Collections.Generic.HashSet<string> { "PurchaseValue" };
+        var numFlds = new System.Collections.Generic.HashSet<string> { "PurchaseValue", "BalanceDue" };
 
         int span = cols.Length;
         var sb   = new System.Text.StringBuilder();
@@ -513,8 +520,8 @@
         // Data rows
         string  curBr     = null;
         int     ri        = 0;
-        decimal grandVal  = 0; int grandCnt = 0;
-        decimal brVal     = 0; int brCnt    = 0;
+        decimal grandVal  = 0; decimal grandBal  = 0; int grandCnt = 0;
+        decimal brVal     = 0; decimal brBal     = 0; int brCnt    = 0;
 
         int xlsLabel = 0;
         for (int i = 0; i < cols.Length; i++)
@@ -538,11 +545,13 @@
                 for (int i = xlsLabel; i < cols.Length; i++)
                 {
                     string fld = cols[i][1];
-                    string v   = fld == "PurchaseValue" ? brVal.ToString("N2") : "";
+                    string v   = fld == "PurchaseValue" ? brVal.ToString("N2")
+                               : fld == "BalanceDue"    ? brBal.ToString("N2")
+                               : "";
                     sb.AppendFormat("<td class=\"stot tn\">{0}</td>", H(v));
                 }
                 sb.AppendLine("</tr>");
-                brVal = 0; brCnt = 0;
+                brVal = 0; brBal = 0; brCnt = 0;
             }
 
             if (curBr != thisBr)
@@ -568,6 +577,7 @@
                 string txt = raw != null && raw != DBNull.Value ? raw.ToString() : "";
 
                 if (fld == "PurchaseValue") { decimal v; if (decimal.TryParse(txt, out v)) { brVal += v; grandVal += v; } }
+                if (fld == "BalanceDue")    { decimal v; if (decimal.TryParse(txt, out v)) { brBal += v; grandBal += v; } }
 
                 if (numFlds.Contains(fld))
                 {
@@ -593,7 +603,9 @@
             for (int i = xlsLabel; i < cols.Length; i++)
             {
                 string fld = cols[i][1];
-                string v   = fld == "PurchaseValue" ? brVal.ToString("N2") : "";
+                string v   = fld == "PurchaseValue" ? brVal.ToString("N2")
+                           : fld == "BalanceDue"    ? brBal.ToString("N2")
+                           : "";
                 sb.AppendFormat("<td class=\"stot tn\">{0}</td>", H(v));
             }
             sb.AppendLine("</tr>");
@@ -606,7 +618,9 @@
         {
             string fld   = cols[i][1];
             bool   isNum = numFlds.Contains(fld);
-            string val   = fld == "PurchaseValue" ? grandVal.ToString("N2") : "";
+            string val   = fld == "PurchaseValue" ? grandVal.ToString("N2")
+                         : fld == "BalanceDue"    ? grandBal.ToString("N2")
+                         : "";
             string align = isNum ? " style=\"text-align:right;\"" : "";
             sb.AppendFormat("<td class=\"tot td\"{0}>{1}</td>", align, H(val));
         }

@@ -4098,6 +4098,22 @@ namespace OBMS.WebAPI.Controllers
             }
         }
 
+        [HttpDelete("DeleteAssetMaintenance/{id}")]
+        public async Task<IActionResult> DeleteAssetMaintenance(int id)
+        {
+            try
+            {
+                var (success, message) = await _inventoryRepository.DeleteAssetMaintenance(id, GetJwtUser());
+                if (!success) return BadRequest(new { success = false, message });
+                return Ok(new { success = true, message });
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[DeleteAssetMaintenance] {ex}");
+                return StatusCode(500, new { success = false, message = "Unable to delete the maintenance record right now. Please try again." });
+            }
+        }
+
         // ── Asset Damage ──────────────────────────────────────────────────────
 
         [HttpGet("GetAssetDamageList")]

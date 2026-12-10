@@ -35,7 +35,7 @@
         <div class="col-12 col-md-3" *ngIf="selectedAsset">
           <div class="p-2" style="background:#f5edf0;border-left:4px solid #4D1220;border-radius:4px;height:56px;display:flex;flex-direction:column;justify-content:center">
             <small class="text-muted d-block" style="font-size:11px">Serial No</small>
-            <strong style="color:#4D1220">{{selectedAsset.SerialNumber || "—"}}</strong>
+            <strong style="color:#4D1220">{{selectedAsset.SerialNumber || "ï¿½"}}</strong>
           </div>
         </div>
         <div class="col-12 col-md-3">
@@ -177,7 +177,11 @@
               <mat-icon>check_circle</mat-icon>
             </a>
             <a style="cursor:pointer" class="wlt-c-furg-text-gray mr-2" matTooltip="Print PDF" (click)="onPrintPDF(r)"><mat-icon>print</mat-icon></a>
-            <a style="cursor:pointer" class="wlt-c-furg-text-primary" matTooltip="View History" [routerLink]="['/inventory/asset-movement-history', r.AssetID]" [queryParams]="{from: 'asset-maintenance'}"><mat-icon>history</mat-icon></a>
+            <a style="cursor:pointer" class="wlt-c-furg-text-primary mr-2" matTooltip="View History" [routerLink]="['/inventory/asset-movement-history', r.AssetID]" [queryParams]="{from: 'asset-maintenance'}"><mat-icon>history</mat-icon></a>
+            <a *ngIf="userAccessModel.deleteAccess || currentUser === 'superadmin'"
+               style="cursor:pointer" class="text-danger" matTooltip="Delete" (click)="onDelete(r)">
+              <mat-icon>delete</mat-icon>
+            </a>
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

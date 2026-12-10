@@ -23,6 +23,7 @@
         string loginID        = (Request.QueryString["LoginID"]      ?? "").Trim();
         string warehouseIDStr = (Request.QueryString["WarehouseID"]  ?? "0").Trim();
         string issueToType    = (Request.QueryString["IssueToType"]  ?? "ALL").Trim();
+        string issuedToIDStr  = (Request.QueryString["IssuedToID"]   ?? "0").Trim();
         string itemIDStr      = (Request.QueryString["ItemID"]       ?? "0").Trim();
         string startDateStr   = (Request.QueryString["StartDate"]    ?? "").Trim();
         string endDateStr     = (Request.QueryString["EndDate"]      ?? "").Trim();
@@ -42,11 +43,12 @@
 
         int warehouseID = 0; int.TryParse(warehouseIDStr, out warehouseID);
         int itemID      = 0; int.TryParse(itemIDStr,      out itemID);
+        int issuedToID  = 0; int.TryParse(issuedToIDStr,  out issuedToID);
         if (string.IsNullOrWhiteSpace(issueToType)) issueToType = "ALL";
 
         // ── 3. Execute stored procedure ───────────────────────────────────
         DataTable dt;
-        try   { dt = RunSP(warehouseID, issueToType, itemID, startDate, endDate); }
+        try   { dt = RunSP(warehouseID, issueToType, issuedToID, itemID, startDate, endDate); }
         catch (Exception ex)
         {
             LogErr("sp_StockIssueListReport", ex.Message);
@@ -65,13 +67,21 @@
             ? (Lookup("SELECT Name FROM ItemMaster WHERE ID=@p", itemID.ToString()) ?? itemIDStr)
             : "All Items";
         string issueLabel = issueToType == "ALL" ? "All Types" : issueToType;
+        string issuedToName = "All";
+        if (issuedToID > 0)
+        {
+            if (issueToType == "Branch")
+                issuedToName = Lookup("SELECT Name FROM BranchMaster WHERE ID=@p", issuedToID.ToString()) ?? issuedToIDStr;
+            else
+                issuedToName = Lookup("SELECT EMP_NAME FROM Employee WHERE EMP_ID=@p", issuedToID.ToString()) ?? issuedToIDStr;
+        }
         string period     = startDate.ToString("dd MMM yyyy") +" to "+ endDate.ToString("dd MMM yyyy");
 
         // ── 5. Build PDF or Excel ─────────────────────────────────────────
         if (format == "excel")
         {
             byte[] xlsx;
-            try   { xlsx = BuildExcel(whName, issueLabel, itmName, period, dt); }
+            try   { xlsx = BuildExcel(whName, issueLabel, issuedToName, itmName, period, dt); }
             catch (Exception ex)
             {
                 LogErr("BuildExcel", ex.Message);
@@ -93,7 +103,7 @@
 
         // ── 5b. Build PDF (default) ───────────────────────────────────────
         byte[] pdf;
-        try   { pdf = BuildPdf(loginID, whName, issueLabel, itmName, period, dt); }
+        try   { pdf = BuildPdf(loginID, whName, issueLabel, issuedToName, itmName, period, dt); }
         catch (Exception ex)
         {
             LogErr("BuildPdf", ex.Message);
@@ -117,7 +127,7 @@
     // ════════════════════════════════════════════════════════════════════════
 
     private byte[] BuildPdf(string loginID, string whName, string issueLabel,
-                            string itmName, string period, DataTable dt)
+                            string issuedToName, string itmName, string period, DataTable dt)
     {
         BaseColor navy     = new BaseColor(0x1a, 0x3a, 0x5c);
         BaseColor headerBg = new BaseColor(0x1a, 0x3a, 0x5c);
@@ -195,9 +205,10 @@
             ft.DefaultCell.Border = Rectangle.NO_BORDER;
             string[][] filterPairs = new string[][]
             {
-                new[]{ "Warehouse:",      whName     },
-                new[]{ "Issued To Type:", issueLabel },
-                new[]{ "Item:",           itmName    },
+                new[]{ "Warehouse:",      whName       },
+                new[]{ "Issued To Type:", issueLabel   },
+                new[]{ "Issued To:",      issuedToName },
+                new[]{ "Item:",           itmName      },
                 new[]{ "Period:",         period     }
             };
             foreach (var f in filterPairs)
@@ -342,8 +353,8 @@
     // EXCEL BUILDER
     // ════════════════════════════════════════════════════════════════════════
 
-    private byte[] BuildExcel(string whName, string issueLabel, string itmName,
-                              string period, DataTable dt)
+    private byte[] BuildExcel(string whName, string issueLabel, string issuedToName,
+                              string itmName, string period, DataTable dt)
     {
         var cols = new string[][]
         {
@@ -410,10 +421,11 @@
         sb.AppendFormat("<tr><td colspan=\"{0}\" style=\"padding:2px;\"></td></tr>\n", span);
 
         sb.AppendFormat("<tr><td colspan=\"{0}\">", span);
-        sb.AppendFormat("<span class=\"fl\">Warehouse: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",   H(whName));
+        sb.AppendFormat("<span class=\"fl\">Warehouse: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",      H(whName));
         sb.AppendFormat("<span class=\"fl\">Issued To Type: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;", H(issueLabel));
-        sb.AppendFormat("<span class=\"fl\">Item: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",         H(itmName));
-        sb.AppendFormat("<span class=\"fl\">Period: </span><span class=\"fv\">{0}</span>",                         H(period));
+        sb.AppendFormat("<span class=\"fl\">Issued To: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",      H(issuedToName));
+        sb.AppendFormat("<span class=\"fl\">Item: </span><span class=\"fv\">{0}</span>&nbsp;&nbsp;&nbsp;",           H(itmName));
+        sb.AppendFormat("<span class=\"fl\">Period: </span><span class=\"fv\">{0}</span>",                           H(period));
         sb.AppendLine("</td></tr>");
         sb.AppendFormat("<tr><td colspan=\"{0}\" style=\"padding:3px;\"></td></tr>\n", span);
 
@@ -485,7 +497,7 @@
     // DATA ACCESS
     // ════════════════════════════════════════════════════════════════════════
 
-    private DataTable RunSP(int whID, string issueToType, int itemID, DateTime from, DateTime to)
+    private DataTable RunSP(int whID, string issueToType, int issuedToID, int itemID, DateTime from, DateTime to)
     {
         var dt = new DataTable();
         using (var conn = new SqlConnection(ConnStr()))
@@ -495,6 +507,7 @@
             cmd.CommandTimeout = 60;
             cmd.Parameters.AddWithValue("@WarehouseID", whID);
             cmd.Parameters.AddWithValue("@IssueToType", issueToType ?? "ALL");
+            cmd.Parameters.AddWithValue("@IssuedToID",  issuedToID);
             cmd.Parameters.AddWithValue("@ItemID",      itemID);
             cmd.Parameters.AddWithValue("@FromDate",    from.Date);
             cmd.Parameters.AddWithValue("@ToDate",      to.Date);

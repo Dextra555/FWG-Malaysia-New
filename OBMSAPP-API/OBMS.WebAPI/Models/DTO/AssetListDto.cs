@@ -61,6 +61,8 @@ namespace OBMS.WebAPI.Models.DTO
         // ── Office-specific ───────────────────────────────────────────────────
         public DateTime? ServiceLastDate { get; set; }
 
+        // ── Vehicle-specific: Fleet Card ──────────────────────────────────────
+        public string? FleetCardNo { get; set; }
 
         // Installment summary (loaded separately)
         public int? PaidInstallments { get; set; }

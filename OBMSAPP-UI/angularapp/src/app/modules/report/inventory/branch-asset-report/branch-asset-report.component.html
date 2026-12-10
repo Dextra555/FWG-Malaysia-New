@@ -108,6 +108,7 @@
               <mat-option value="0">All Assets</mat-option>
               <mat-option *ngFor="let a of assetList" [value]="a.ID">
                 {{ a.AssetCode }} — {{ a.Name }}
+                <span *ngIf="a.SerialNumber"> (S/N: {{ a.SerialNumber }})</span>
               </mat-option>
             </mat-select>
           </mat-form-field>

@@ -82,6 +82,8 @@
         // ── Office-specific fields ────────────────────────────────────────────
         public DateTime? ServiceLastDate { get; set; }
 
+        // ── Vehicle-specific: Fleet Card ──────────────────────────────────────
+        public string? FleetCardNo { get; set; }
 
         public DateTime? LastUpdatedDate { get; set; }
         public string? LastUpdatedBy { get; set; }

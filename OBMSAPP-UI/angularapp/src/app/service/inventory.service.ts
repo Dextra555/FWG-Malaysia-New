@@ -1169,6 +1169,11 @@ export class InventoryService {
       .pipe(catchError(this.errorHandle));
   }
 
+  deleteAssetMaintenance(id: number): Observable<any> {
+    return this.httpClient.delete<any>(`${this.apiUrl}Inventory/DeleteAssetMaintenance/${id}`)
+      .pipe(catchError(this.errorHandle));
+  }
+
   // ── Part 6: Asset Damage ───────────────────────────────────────────────────
 
   getAssetDamageList(assetID: number = 0): Observable<any[]> {

@@ -5,6 +5,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MastermoduleService } from '../../../../service/mastermodule.service';
 import { InventoryService } from '../../../../service/inventory.service';
+import { PayrollModuleService } from '../../../../service/payrollmodule.service';
 import { UserAccessModel } from 'src/app/model/userAccesModel';
 import { DatasharingService } from 'src/app/service/datasharing.service';
 
@@ -21,7 +22,12 @@ export class StockIssueListReportComponent implements OnInit {
 
   frm!: FormGroup;
   warehouseList: any[] = [];
-  itemList: any[]      = [];
+  itemList:      any[] = [];
+  employeeList:  any[] = [];   // full list (Staff + Guard)
+  branchList:    any[] = [];   // branches for Branch type
+  filteredPersonList: any[] = []; // filtered by selected type + search
+  personSearch = '';
+
   currentUser: string  = '';
   errorMessage: string   = '';
   warningMessage: string = '';
@@ -29,20 +35,20 @@ export class StockIssueListReportComponent implements OnInit {
   userAccessModel!: UserAccessModel;
 
   issueToTypeOptions = [
-    { value: 'ALL',      label: 'All Types'  },
-    { value: 'Employee', label: 'Employee'   },
-    { value: 'Guard',    label: 'Guard'      },
-    { value: 'Branch',   label: 'Branch'     },
-    { value: 'Other',    label: 'Other'      },
+    { value: 'ALL',          label: 'All Types'    },
+    { value: 'Staff',        label: 'Staff'        },
+    { value: 'Guard',        label: 'Guard'        },
+    { value: 'Other Guards', label: 'Other Guards' },
+    { value: 'Branch',       label: 'Branch'       },
   ];
 
   constructor(
     public sanitizer: DomSanitizer,
     private _masterService: MastermoduleService,
     private service: InventoryService,
+    private _payroll: PayrollModuleService,
     private fb: FormBuilder,
-    private _dataService: DatasharingService
-  ,
+    private _dataService: DatasharingService,
     private titleService: Title) {
     this.currentUser = sessionStorage.getItem('username')!;
     this.url += this.currentUrl;
@@ -52,9 +58,10 @@ export class StockIssueListReportComponent implements OnInit {
     const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
     this.frm = this.fb.group({
-      WarehouseID:  ['0'],                               // optional â€” 0 = All
-      IssueToType:  ['ALL'],                             // optional â€” ALL = All Types
-      ItemID:       ['0'],                               // optional â€” 0 = All
+      WarehouseID:  ['0'],
+      IssueToType:  ['ALL'],
+      IssuedToID:   ['0'],    // 0 = All (person or branch)
+      ItemID:       ['0'],
       StartDate:    [firstOfMonth, Validators.required],
       EndDate:      [today,        Validators.required]
     });
@@ -95,6 +102,17 @@ export class StockIssueListReportComponent implements OnInit {
               this.itemList = d || [];
             });
 
+            // Load employee list (Staff + Guard) once — filter on type change
+            this._payroll.getEmployeeList().subscribe({
+              next: d => { this.employeeList = d || []; },
+              error: () => {}
+            });
+
+            // Load branch list
+            this._masterService.getBranchMasterList().subscribe((d: any[]) => {
+              this.branchList = d || [];
+            });
+
           } else {
             this.warningMessage = `Dear <B>${this.currentUser}</B>, <br>
               You do not have permissions to view this page. <br>
@@ -107,6 +125,74 @@ export class StockIssueListReportComponent implements OnInit {
     );
   }
 
+  // ── Type change handler ─────────────────────────────────────────────────
+  onIssueToTypeChange(): void {
+    this.frm.get('IssuedToID')?.setValue('0');
+    this.personSearch = '';
+    this.filterPersonList();
+  }
+
+  /** Current selected type */
+  get issueType(): string {
+    return this.frm.get('IssueToType')?.value || 'ALL';
+  }
+
+  /** Whether the person/branch sub-dropdown should be shown */
+  get showPersonPicker(): boolean {
+    return ['Staff', 'Guard', 'Other Guards', 'Branch'].includes(this.issueType);
+  }
+
+  /** Label for the sub-dropdown */
+  get personPickerLabel(): string {
+    if (this.issueType === 'Branch')       return 'Branch';
+    if (this.issueType === 'Guard')        return 'Guard';
+    if (this.issueType === 'Other Guards') return 'Other Guards';
+    return 'Staff';
+  }
+
+  filterPersonList(): void {
+    const type = this.issueType;
+    const guardRoles      = ['Guard', 'Foreign Guard', 'FGuard'];
+    const otherGuardRoles = ['Others', 'Other Guards'];
+    const q = this.personSearch.toLowerCase();
+
+    if (type === 'Staff') {
+      let base = this.employeeList.filter((e: any) => e.EMP_ROLE === 'Staff');
+      this.filteredPersonList = q
+        ? base.filter((e: any) => (e.EMP_NAME || '').toLowerCase().includes(q) || (e.EMP_CODE || '').toLowerCase().includes(q))
+        : base;
+    } else if (type === 'Guard') {
+      let base = this.employeeList.filter((e: any) => guardRoles.includes(e.EMP_ROLE));
+      this.filteredPersonList = q
+        ? base.filter((e: any) => (e.EMP_NAME || '').toLowerCase().includes(q) || (e.EMP_CODE || '').toLowerCase().includes(q))
+        : base;
+    } else if (type === 'Other Guards') {
+      let base = this.employeeList.filter((e: any) => otherGuardRoles.includes(e.EMP_ROLE));
+      this.filteredPersonList = q
+        ? base.filter((e: any) => (e.EMP_NAME || '').toLowerCase().includes(q) || (e.EMP_CODE || '').toLowerCase().includes(q))
+        : base;
+    } else if (type === 'Branch') {
+      this.filteredPersonList = q
+        ? this.branchList.filter((b: any) => (b.Name || '').toLowerCase().includes(q) || (b.Code || '').toLowerCase().includes(q))
+        : [...this.branchList];
+    } else {
+      this.filteredPersonList = [];
+    }
+  }
+
+  onPersonSearch(val: string): void {
+    this.personSearch = val;
+    this.filterPersonList();
+  }
+
+  onPersonDropdownOpen(opened: boolean): void {
+    if (opened) {
+      this.personSearch = '';
+      this.filterPersonList();
+    }
+  }
+
+  // ── Submit ──────────────────────────────────────────────────────────────
   onSubmit(): void {
     this.errorMessage = '';
 
@@ -127,6 +213,7 @@ export class StockIssueListReportComponent implements OnInit {
     let localURL = '';
     localURL += '&WarehouseID='  + (raw.WarehouseID || '0');
     localURL += '&IssueToType='  + (raw.IssueToType || 'ALL');
+    localURL += '&IssuedToID='   + (raw.IssuedToID  || '0');
     localURL += '&ItemID='       + (raw.ItemID      || '0');
     localURL += '&StartDate='    + this.returnDate(raw.StartDate);
     localURL += '&EndDate='      + this.returnDate(raw.EndDate);
@@ -152,10 +239,11 @@ export class StockIssueListReportComponent implements OnInit {
     this.errorMessage = '';
 
     const params = new URLSearchParams();
-    params.set('LoginID',     this.currentUser         || '');
-    params.set('WarehouseID', String(raw.WarehouseID   || 0));
-    params.set('IssueToType', raw.IssueToType          || 'ALL');
-    params.set('ItemID',      String(raw.ItemID        || 0));
+    params.set('LoginID',     this.currentUser          || '');
+    params.set('WarehouseID', String(raw.WarehouseID    || 0));
+    params.set('IssueToType', raw.IssueToType           || 'ALL');
+    params.set('IssuedToID',  String(raw.IssuedToID     || 0));
+    params.set('ItemID',      String(raw.ItemID         || 0));
     params.set('StartDate',   this.returnDate(raw.StartDate));
     params.set('EndDate',     this.returnDate(raw.EndDate));
     params.set('format',      'excel');
@@ -168,11 +256,13 @@ export class StockIssueListReportComponent implements OnInit {
     const today        = new Date();
     const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     this.frm.patchValue({
-      WarehouseID: '0', IssueToType: 'ALL', ItemID: '0',
+      WarehouseID: '0', IssueToType: 'ALL', IssuedToID: '0', ItemID: '0',
       StartDate: firstOfMonth, EndDate: today
     });
-    this.urlSafe      = undefined;
-    this.errorMessage = '';
+    this.filteredPersonList = [];
+    this.personSearch       = '';
+    this.urlSafe            = undefined;
+    this.errorMessage       = '';
   }
 
   returnDate(date?: any): string {
@@ -184,4 +274,3 @@ export class StockIssueListReportComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 }
-

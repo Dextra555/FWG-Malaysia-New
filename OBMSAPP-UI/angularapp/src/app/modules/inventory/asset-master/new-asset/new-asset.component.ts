@@ -88,6 +88,7 @@ export class NewAssetComponent implements OnInit {
       PuspakomInspectionDate:   [null],
       SPADLicenseRenewalDate:   [null],
       Mileage:                  [null],
+      FleetCardNo:              [null],
       // ── Office-specific ───────────────────────────────────────────────
       ServiceLastDate:          [null]
     });
@@ -295,6 +296,7 @@ export class NewAssetComponent implements OnInit {
           PuspakomInspectionDate:   d.PuspakomInspectionDate   ? new Date(d.PuspakomInspectionDate)   : null,
           SPADLicenseRenewalDate:   d.SPADLicenseRenewalDate   ? new Date(d.SPADLicenseRenewalDate)   : null,
           Mileage:                  d.Mileage ?? null,
+          FleetCardNo:              d.FleetCardNo ?? null,
           ServiceLastDate:          d.ServiceLastDate           ? new Date(d.ServiceLastDate)           : null
         });
 
@@ -370,6 +372,7 @@ export class NewAssetComponent implements OnInit {
       PuspakomInspectionDate:   localDate(raw.PuspakomInspectionDate),
       SPADLicenseRenewalDate:   localDate(raw.SPADLicenseRenewalDate),
       Mileage:                  raw.Mileage != null ? +raw.Mileage : null,
+      FleetCardNo:              raw.FleetCardNo?.trim() || null,
       ServiceLastDate:          localDate(raw.ServiceLastDate),
       PaymentTermType:          raw.PaymentTermType || 'FULL',
       IsPreClosing:             raw.IsPreClosing || false,

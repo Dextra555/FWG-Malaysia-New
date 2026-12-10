@@ -125,6 +125,9 @@ namespace OBMS.WebAPI.Models.Domain
         /// <summary>Service last date (only relevant when Category AssetType = Office).</summary>
         public DateTime? ServiceLastDate { get; set; }
 
+        /// <summary>Fleet card number assigned to this vehicle asset.</summary>
+        public string? FleetCardNo { get; set; }
+
         // Navigation
         [ForeignKey("SupplierID")]
         public virtual Supplier? Supplier { get; set; }

@@ -180,6 +180,12 @@
           </div>
           <div class="col-12 col-md-3">
             <mat-form-field appearance="outline">
+              <mat-label>Fleet Card No</mat-label>
+              <input matInput formControlName="FleetCardNo" placeholder="e.g. FC-001234" autocomplete="off">
+            </mat-form-field>
+          </div>
+          <div class="col-12 col-md-3">
+            <mat-form-field appearance="outline">
               <mat-label>Service Last Date</mat-label>
               <input matInput [matDatepicker]="pickerServiceLastV" formControlName="ServiceLastDate" autocomplete="off">
               <mat-datepicker-toggle matSuffix [for]="pickerServiceLastV"></mat-datepicker-toggle>

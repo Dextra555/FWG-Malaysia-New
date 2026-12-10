@@ -164,6 +164,7 @@
     <div class="table-responsive" *ngIf="warningMessage === ''">
       <table mat-table [dataSource]="dataSource" class="wlt-table table-striped" matSort (matSortChange)="announceSortChange($event)">
         <ng-container matColumnDef="AllocationNo"><th mat-header-cell *matHeaderCellDef mat-sort-header>Alloc No</th><td mat-cell *matCellDef="let r"><strong>{{r.AllocationNo}}</strong></td></ng-container>
+        <ng-container matColumnDef="SerialNumber"><th mat-header-cell *matHeaderCellDef>Serial No</th><td mat-cell *matCellDef="let r">{{r.SerialNumber || '—'}}</td></ng-container>
         <ng-container matColumnDef="AssetCode"><th mat-header-cell *matHeaderCellDef mat-sort-header>Asset Code</th><td mat-cell *matCellDef="let r">{{r.AssetCode}}</td></ng-container>
         <ng-container matColumnDef="AssetName"><th mat-header-cell *matHeaderCellDef mat-sort-header>Asset Name</th><td mat-cell *matCellDef="let r">{{r.AssetName}}</td></ng-container>
         <ng-container matColumnDef="AllocatedToType"><th mat-header-cell *matHeaderCellDef>Type</th><td mat-cell *matCellDef="let r"><span class="badge badge-info">{{r.AllocatedToType}}</span></td></ng-container>

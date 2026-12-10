@@ -341,6 +341,7 @@ namespace OBMS.WebAPI.Repositories.Interface
         Task<(bool Success, string Message, AssetMaintenance? Record)> SaveAssetMaintenance(AssetMaintenanceRequestDto dto);
         Task<(bool Success, string Message)> UpdateAssetMaintenance(AssetMaintenanceRequestDto dto);
         Task<(bool Success, string Message)> CompleteAssetMaintenance(int id, DateTime completionDate, decimal cost, string remarks, string currentUser);
+        Task<(bool Success, string Message)> DeleteAssetMaintenance(int id, string currentUser);
 
         // ── Part 6: Asset Damage ──────────────────────────────────────────────────
 

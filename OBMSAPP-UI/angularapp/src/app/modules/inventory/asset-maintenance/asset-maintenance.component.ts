@@ -198,6 +198,32 @@ export class AssetMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
+  onDelete(row: any): void {
+    Swal.fire({
+      title: 'Delete Maintenance Record?',
+      html: `<b>${row.MaintenanceNo}</b> — ${row.AssetName}<br><small class="text-muted">This action cannot be undone.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#c62828',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Yes, Delete',
+      cancelButtonText: 'Cancel'
+    }).then(result => {
+      if (!result.isConfirmed) return;
+      this.showLoadingSpinner = true;
+      this.service.deleteAssetMaintenance(row.ID).subscribe({
+        next: res => {
+          this.showMessage(res?.message || 'Maintenance record deleted.', 'success', 'Success Message');
+          this.loadList();
+        },
+        error: err => {
+          this.showMessage(this.extractMsg(err, 'Unable to delete maintenance record.'), 'error', 'Error Message');
+          this.hideLoadingSpinner();
+        }
+      });
+    });
+  }
+
   formatDate(v: any): string { if (!v) return '-'; return new Date(v).toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' }); }
   formatNumber(v: number): string { return (v ?? 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   private extractMsg(e: any, fb: string): string { return (e && typeof e === 'string') ? e : e?.error?.message || e?.message || fb; }

@@ -42,10 +42,57 @@
         <div class="col-12 col-sm-6 col-md-2 col-lg-2">
           <mat-form-field appearance="outline">
             <mat-label>Issued To Type</mat-label>
-            <mat-select formControlName="IssueToType">
+            <mat-select formControlName="IssueToType" (selectionChange)="onIssueToTypeChange()">
               <mat-option *ngFor="let t of issueToTypeOptions" [value]="t.value">
                 {{ t.label }}
               </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Person / Branch sub-picker (shown for Employee, Guard, Branch) -->
+        <div class="col-12 col-sm-6 col-md-3 col-lg-3" *ngIf="showPersonPicker">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ personPickerLabel }}</mat-label>
+            <mat-select formControlName="IssuedToID"
+                        (openedChange)="onPersonDropdownOpen($event)">
+              <!-- Sticky search box -->
+              <mat-option disabled style="position:sticky;top:0;background:#fff;z-index:1;padding:0">
+                <div style="padding:4px 10px">
+                  <input type="text"
+                         [placeholder]="'Search ' + personPickerLabel + '…'"
+                         [value]="personSearch"
+                         (input)="onPersonSearch($any($event.target).value)"
+                         (click)="$event.stopPropagation()"
+                         (keydown)="$event.stopPropagation()"
+                         style="width:100%;border:1px solid #ccc;border-radius:4px;
+                                padding:6px 8px;font-size:13px;outline:none">
+                </div>
+              </mat-option>
+
+              <!-- All option -->
+              <mat-option value="0">All {{ personPickerLabel }}s</mat-option>
+
+              <!-- Employee / Guard / Other Guards options -->
+              <ng-container *ngIf="issueType === 'Staff' || issueType === 'Guard' || issueType === 'Other Guards'">
+                <mat-option *ngFor="let e of filteredPersonList" [value]="e.EMP_ID">
+                  {{ e.EMP_NAME }} ({{ e.EMP_CODE }})
+                </mat-option>
+                <mat-option disabled *ngIf="filteredPersonList.length === 0 && personSearch.length > 0">
+                  No results found.
+                </mat-option>
+              </ng-container>
+
+              <!-- Branch options -->
+              <ng-container *ngIf="issueType === 'Branch'">
+                <mat-option *ngFor="let b of filteredPersonList" [value]="b.ID">
+                  {{ b.Code }} — {{ b.Name }}
+                </mat-option>
+                <mat-option disabled *ngIf="filteredPersonList.length === 0 && personSearch.length > 0">
+                  No results found.
+                </mat-option>
+              </ng-container>
+
             </mat-select>
           </mat-form-field>
         </div>

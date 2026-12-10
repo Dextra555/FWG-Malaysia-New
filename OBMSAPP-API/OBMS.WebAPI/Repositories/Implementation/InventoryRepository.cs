@@ -5390,6 +5390,7 @@ namespace OBMS.WebAPI.Repositories.Implementation
                     PuspakomInspectionDate   = a.PuspakomInspectionDate,
                     SPADLicenseRenewalDate   = a.SPADLicenseRenewalDate,
                     Mileage                  = a.Mileage,
+                    FleetCardNo              = a.FleetCardNo,
                     // ── Office-specific ───────────────────────────────────────
                     ServiceLastDate          = a.ServiceLastDate
                 }
@@ -5636,6 +5637,7 @@ namespace OBMS.WebAPI.Repositories.Implementation
                     asset.PuspakomInspectionDate = isVehicle ? dto.PuspakomInspectionDate : null;
                     asset.SPADLicenseRenewalDate = isVehicle ? dto.SPADLicenseRenewalDate : null;
                     asset.Mileage               = isVehicle ? dto.Mileage               : null;
+                    asset.FleetCardNo           = isVehicle ? dto.FleetCardNo?.Trim()    : null;
 
                     // ── Office-specific fields ────────────────────────────────
                     bool isOffice = false;
@@ -6974,6 +6976,69 @@ namespace OBMS.WebAPI.Repositories.Implementation
             });
 
             return (true, $"Maintenance {maint.MaintenanceNo} completed. Asset is now Available.");
+        }
+
+        public async Task<(bool Success, string Message)> DeleteAssetMaintenance(int id, string currentUser)
+        {
+            var maint = await _oBMSDbContext.AssetMaintenances.FindAsync(id);
+            if (maint == null) return (false, "Maintenance record not found.");
+
+            // Block delete if already paid via Finance
+            bool isPaid = await _oBMSDbContext.CreditorInvoices
+                .AnyAsync(ci => ci.RecID == id && ci.InvoiceType == "M"
+                             && ci.IsDeleted == false
+                             && ci.Total > 0
+                             && _oBMSDbContext.BranchPayments
+                                    .Any(bp => bp.CreditorType == ci.ID && bp.Amount > 0));
+            if (isPaid)
+                return (false, "This maintenance record is already paid. It cannot be deleted.");
+
+            var strategy = _oBMSDbContext.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
+            {
+                using var tx = await _oBMSDbContext.Database.BeginTransactionAsync();
+                try
+                {
+                    // Soft delete the maintenance record
+                    maint.IsActive      = false;
+                    maint.LASTUPDATE    = DateTime.Now;
+                    maint.LastUpdatedBy = currentUser;
+
+                    // If asset is currently Under_Maintenance due to this record, restore to Available
+                    var asset = await _oBMSDbContext.AssetMasters.FindAsync(maint.AssetID);
+                    if (asset != null && asset.AssetStatus == "Under_Maintenance")
+                    {
+                        // Check no other active maintenance records for this asset
+                        bool hasOtherActive = await _oBMSDbContext.AssetMaintenances
+                            .AnyAsync(m => m.AssetID == maint.AssetID && m.ID != id
+                                       && m.IsActive && m.Status != "Completed");
+                        if (!hasOtherActive)
+                        {
+                            string prevStatus = asset.AssetStatus;
+                            asset.AssetStatus   = "Available";
+                            asset.LASTUPDATE    = DateTime.Now;
+                            asset.LastUpdatedBy = currentUser;
+
+                            AppendMovementHistory(maint.AssetID, "Maintenance_Delete",
+                                maint.VendorName, null, maint.VendorName, null,
+                                maint.MaintenanceNo, "Maintenance", maint.ID,
+                                prevStatus, "Available",
+                                "Maintenance record deleted.", currentUser);
+                        }
+                    }
+
+                    // Soft delete linked CreditorInvoice (InvoiceType='M') if unpaid
+                    var ci = await _oBMSDbContext.CreditorInvoices
+                        .FirstOrDefaultAsync(c => c.RecID == id && c.InvoiceType == "M" && c.IsDeleted == false);
+                    if (ci != null) { ci.IsDeleted = true; ci.LASTUPDATE = DateTime.Now; ci.LastUpdatedBy = currentUser; }
+
+                    await _oBMSDbContext.SaveChangesAsync();
+                    await tx.CommitAsync();
+                }
+                catch { await tx.RollbackAsync(); throw; }
+            });
+
+            return (true, $"Maintenance record {maint.MaintenanceNo} deleted successfully.");
         }
 
         // ────────────────────────────────────────────────────────────────────

@@ -42,6 +42,7 @@ export class BranchAssetReportComponent implements OnInit {
     { value: 'ALL',                label: 'All Types'          },
     { value: 'Fixed Asset',        label: 'Fixed Asset'        },
     { value: 'Liquid Assets',      label: 'Liquid Assets'      },
+    { value: 'Vehicle',            label: 'Vehicle'            },
     { value: 'Asset Maintenance',  label: 'Asset Maintenance'  },
     { value: 'Asset Due List',     label: 'Asset Due List'     },
   ];

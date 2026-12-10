@@ -38,7 +38,7 @@ export class AssetAllocationComponent implements OnInit, AfterViewInit {
   pageSizeOptions = [10, 20, 30, 50];
   showForm = false;
 
-  displayedColumns = ['AllocationNo', 'AssetCode', 'AssetName', 'AllocatedToType', 'AllocatedToName', 'AllocationDate', 'IsActive', 'action'];
+  displayedColumns = ['AllocationNo', 'AssetCode', 'SerialNumber', 'AssetName', 'AllocatedToType', 'AllocatedToName', 'AllocationDate', 'IsActive', 'action'];
   dataSource = new MatTableDataSource<any>([]);
 
   frm!: FormGroup;
