@@ -36,6 +36,10 @@ export class NewAssetComponent implements OnInit {
   // Installment schedule preview rows
   installmentPreview: { no: number; dueDate: Date; amount: number; paidAmount: number; status: string }[] = [];
 
+  // Payment lock state (populated on edit load)
+  isPaymentLocked: boolean = false;
+  paymentLockMessage: string = '';
+
   userAccessModel!: UserAccessModel;
   currentUser:    string  = '';
   userRole:       string  = '';
@@ -66,6 +70,7 @@ export class NewAssetComponent implements OnInit {
       SupplierID:               [null],
       CategoryID:               [null],
       Branch:                   ['', Validators.required],
+      Branch:                   [''],
       PurchaseAmount:           [''],
       PurchaseDate:             [null],
       WarrantyExpiryDate:       [null],
